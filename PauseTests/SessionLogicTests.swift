@@ -2,6 +2,21 @@ import XCTest
 @testable import Pause
 
 final class SessionLogicTests: XCTestCase {
+    func testNicknameIsOptionalAndUsesTheExistingNamePreference() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let preferences = PreferencesStore(defaults: defaults)
+        XCTAssertEqual(preferences.nickname, "")
+        defaults.set("Huy", forKey: "displayName")
+        XCTAssertEqual(preferences.nickname, "Huy")
+        preferences.nickname = "  Huy Tran \n"
+        XCTAssertEqual(PreferencesStore(defaults: defaults).nickname, "Huy Tran")
+        preferences.nickname = " "
+        XCTAssertNil(defaults.string(forKey: "displayName"))
+    }
+
     func testPlannedMinutesUsesAbsoluteDates() {
         let start = Date(timeIntervalSince1970: 1_000)
         let draft = SessionDraft(intention: .learning, plannedStart: start, plannedEnd: start.addingTimeInterval(600))

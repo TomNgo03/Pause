@@ -6,9 +6,16 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var context
     @Query private var sessions: [IntentionalSession]
     @State private var showingDelete = false
+    @State private var nickname = ""
 
     var body: some View {
         Form {
+            Section("Profile") {
+                TextField("Nickname (optional)", text: $nickname)
+                    .textContentType(.nickname)
+                    .accessibilityIdentifier("settings.nickname")
+                Text("Used in your greeting and profile on this device.").font(.footnote)
+            }
             Section("Demo studio") {
                 if model.care.isPresentationMode {
                     Button("Refresh illustrative journey") { model.care.loadPresentationDemo() }
@@ -28,8 +35,10 @@ struct SettingsView: View {
                 Text("Your name, routines, checks, and personal guides stay on this device. Pause does not collect contacts, location, diagnoses, or medical records.")
                 Label("Pause is a memory aid, not medical advice.", systemImage: "checkmark.shield")
             }
-            Section("Start over") { Button("Show introduction again") { model.preferences.onboardingComplete = false; model.objectWillChange.send() }; Button("Delete all local data", role: .destructive) { showingDelete = true } }
+            Section("Start over") { Button("Delete all local data", role: .destructive) { showingDelete = true } }
         }.scrollContentBackground(.hidden).background(PauseBackground()).navigationTitle("Settings").foregroundStyle(PauseTheme.ink)
+        .onAppear { nickname = model.preferences.nickname }
+        .onChange(of: nickname) { _, value in model.updateNickname(value) }
         .toolbar { ToolbarItem(placement: .navigationBarLeading) { Button("Done") { model.route = .profile } } }
         .confirmationDialog("Permanently delete all Pause data?", isPresented: $showingDelete) { Button("Delete all data", role: .destructive) { deleteAll() }; Button("Cancel", role: .cancel) {} }
     }

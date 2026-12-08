@@ -4,7 +4,7 @@ Pause investigates whether private, explainable recommendations can help student
 
 ## Try the app
 
-Open `Pause.xcodeproj` in Xcode, select the **Pause** scheme and an iOS simulator, then run. Complete onboarding and select **Plan a focus session** on Today. The local workflow works without an account, API key or network connection.
+Open `Pause.xcodeproj` in Xcode, select the **Pause** scheme and an iOS simulator, then run. Pause opens on Today. Select **Plan a focus session** to begin, or set an optional nickname under **You → Settings**. The local workflow works without an account, API key or network connection.
 
 Open **Focus history** or **Smart Planner** directly from Today. When the personal lists are empty, they open with 30 clearly labeled example focus sessions and five example assignments. **Insights** also previews example routine activity until you have activity of your own. Example sessions and assignments stay separate from personal records. Use **Show my sessions** or **Show my assignments** to check your data.
 

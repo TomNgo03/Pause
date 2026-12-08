@@ -21,7 +21,6 @@
 		566CF2F335BC4E1A1A9331E0 /* PreferencesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE60437359A2CC75F6A52B5C /* PreferencesStore.swift */; };
 		5A812D6B921A7D9B692B038A /* AdaptiveFocusUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AC238E41FD2283CDECE3A56 /* AdaptiveFocusUITests.swift */; };
 		62158FF96D238EB01C06511D /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF35E1A850489801BE7DD00E /* AppModel.swift */; };
-		63B2A9F57CBF2081D9E1B81E /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3FEDEBD5224150E7531DBAA /* OnboardingView.swift */; };
 		6A19A0132CACFF92D42F6F9E /* ExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E8A78BD413EFCD898AA3ACF /* ExportService.swift */; };
 		6B3BDF41E20374C2E7DE066A /* SpaceAchievement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C943F0F181D83AE670B32AB /* SpaceAchievement.swift */; };
 		7889B1777EBA66F3FB418F4A /* ExampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8074E793AF50B5EB3AA6B9E /* ExampleData.swift */; };
@@ -115,7 +114,6 @@
 		D4A3FA7570123C34C1B4A1C8 /* AIPlannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIPlannerView.swift; sourceTree = "<group>"; };
 		D560B6BC74EF85BFB493BCCD /* CareInsightsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareInsightsView.swift; sourceTree = "<group>"; };
 		D59B443D68B786703D0AADFE /* StudyPlannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyPlannerView.swift; sourceTree = "<group>"; };
-		E3FEDEBD5224150E7531DBAA /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		E63D54E608D1112F813E4008 /* SocialModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialModels.swift; sourceTree = "<group>"; };
 		EDB4EF15A0BDD4B2F096343C /* AdaptiveFocus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveFocus.swift; sourceTree = "<group>"; };
 		EFB5BF17791704B0B5E251E5 /* CareRoutine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareRoutine.swift; sourceTree = "<group>"; };
@@ -149,7 +147,6 @@
 				3D7F9466D3A8D6121A5F9CD4 /* DemoStoryView.swift */,
 				D0B353B96CB7AFDCEBCC42C9 /* GuidesView.swift */,
 				9DE6340ADE5CE13C69B8027A /* HomeView.swift */,
-				E3FEDEBD5224150E7531DBAA /* OnboardingView.swift */,
 				0504465AD9C18A6548B2C754 /* ProfileView.swift */,
 				2B4BD55515D30248837FD2D3 /* ProtectedAppsView.swift */,
 				178BF250ABC8EACAF7A58446 /* ReflectionView.swift */,
@@ -430,7 +427,6 @@
 				889CDFB369E0A49A36F930D4 /* HomeView.swift in Sources */,
 				CCAB92812FAA256663ABDE4A /* IntentionalSession.swift in Sources */,
 				B559C2B5A8396BC0B0A01453 /* NotificationService.swift in Sources */,
-				63B2A9F57CBF2081D9E1B81E /* OnboardingView.swift in Sources */,
 				010E804E189CC3009E348AB8 /* PauseApp.swift in Sources */,
 				8DA94BE86BF53B69D540F9A8 /* PauseTheme.swift in Sources */,
 				566CF2F335BC4E1A1A9331E0 /* PreferencesStore.swift in Sources */,

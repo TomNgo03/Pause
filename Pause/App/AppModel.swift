@@ -31,8 +31,6 @@ final class AppModel: ObservableObject {
         socialObservation = social.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         careObservation = care.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         if ProcessInfo.processInfo.arguments.contains("-ui-demo") {
-            preferences.onboardingComplete = true
-            preferences.displayName = "Huy"
             care.loadPresentationDemo()
             route = .demoStory
         }
@@ -41,6 +39,11 @@ final class AppModel: ObservableObject {
     func openStudyPage(_ destination: Route, from origin: Route) {
         studyBackRoute = origin
         route = destination
+    }
+
+    func updateNickname(_ value: String) {
+        preferences.nickname = value
+        objectWillChange.send()
     }
 
     func start(_ draft: SessionDraft) async {

@@ -4,11 +4,6 @@ final class PreferencesStore {
     private let defaults: UserDefaults
     init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
-    var onboardingComplete: Bool {
-        get { defaults.bool(forKey: "onboardingComplete") }
-        set { defaults.set(newValue, forKey: "onboardingComplete") }
-    }
-
     var participantCode: String {
         get {
             if let existing = defaults.string(forKey: "participantCode") { return existing }
@@ -19,24 +14,14 @@ final class PreferencesStore {
         set { defaults.set(newValue, forKey: "participantCode") }
     }
 
-    var displayName: String {
-        get { defaults.string(forKey: "displayName") ?? "Huy" }
-        set { defaults.set(newValue, forKey: "displayName") }
-    }
-
-    var primaryGoal: String {
-        get { defaults.string(forKey: "primaryGoal") ?? "Study" }
-        set { defaults.set(newValue, forKey: "primaryGoal") }
-    }
-
-    var preferredMinutes: Int {
-        get { let value = defaults.integer(forKey: "preferredMinutes"); return value == 0 ? 25 : value }
-        set { defaults.set(newValue, forKey: "preferredMinutes") }
-    }
-
-    var initialAttention: String {
-        get { defaults.string(forKey: "initialAttention") ?? "Clear" }
-        set { defaults.set(newValue, forKey: "initialAttention") }
+    // Use the existing key so nicknames saved by earlier builds carry forward.
+    var nickname: String {
+        get { (defaults.string(forKey: "displayName") ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        set {
+            let name = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if name.isEmpty { defaults.removeObject(forKey: "displayName") }
+            else { defaults.set(name, forKey: "displayName") }
+        }
     }
 
     var focusStatement: String {

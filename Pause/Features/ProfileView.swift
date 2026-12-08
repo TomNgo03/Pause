@@ -22,8 +22,15 @@ struct ProfileView: View {
                 }
                 EditorialCard(color: PauseTheme.forest) {
                     VStack(alignment: .leading, spacing: 18) {
-                        Text(String(model.preferences.displayName.prefix(1)).uppercased()).font(.system(size: 32, weight: .bold, design: .serif)).foregroundStyle(PauseTheme.forest).frame(width: 72, height: 72).background(PauseTheme.sage, in: Circle())
-                        Text(model.preferences.displayName).font(.system(size: 32, weight: .bold, design: .serif)).foregroundStyle(.white)
+                        Group {
+                            if let initial = model.preferences.nickname.first { Text(String(initial).uppercased()) }
+                            else { Image(systemName: "person.fill") }
+                        }
+                        .font(.system(size: 32, weight: .bold, design: .serif))
+                        .foregroundStyle(PauseTheme.forest).frame(width: 72, height: 72)
+                        .background(PauseTheme.sage, in: Circle()).accessibilityHidden(true)
+                        Text(model.preferences.nickname.isEmpty ? "Your profile" : model.preferences.nickname)
+                            .font(.system(size: 32, weight: .bold, design: .serif)).foregroundStyle(.white)
                         Text("Technology should support my choices, not replace them.").foregroundStyle(.white.opacity(0.76))
                     }
                 }

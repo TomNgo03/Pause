@@ -50,12 +50,21 @@ struct HomeView: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.caption.bold()).tracking(1).foregroundStyle(PauseTheme.muted)
-                Text("Good \(dayPart),\n\(model.preferences.displayName).").font(.system(size: 38, weight: .bold, design: .serif)).tracking(-1)
+                Text(model.preferences.nickname.isEmpty
+                     ? "Good \(dayPart)."
+                     : "Good \(dayPart),\n\(model.preferences.nickname).")
+                    .font(.system(size: 38, weight: .bold, design: .serif)).tracking(-1)
             }
             Spacer()
             Button { model.route = .profile } label: {
-                Text(String(model.preferences.displayName.prefix(1)).uppercased()).font(.headline).foregroundStyle(.white).frame(width: 46, height: 46).background(PauseTheme.forest, in: Circle())
+                Group {
+                    if let initial = model.preferences.nickname.first { Text(String(initial).uppercased()) }
+                    else { Image(systemName: "person.fill") }
+                }
+                .font(.headline).foregroundStyle(.white).frame(width: 46, height: 46)
+                .background(PauseTheme.forest, in: Circle())
             }
+            .accessibilityLabel("Open profile")
         }
     }
 

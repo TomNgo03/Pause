@@ -4,10 +4,7 @@ struct RootView: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        Group {
-            if !model.preferences.onboardingComplete { OnboardingView() }
-            else { appContent }
-        }
+        appContent
         .tint(PauseTheme.orange)
         .preferredColorScheme(usesStudyAppearance ? nil : .light)
         .alert("Pause needs attention", isPresented: $model.showingError) {

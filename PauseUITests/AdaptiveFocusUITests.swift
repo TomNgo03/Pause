@@ -2,10 +2,21 @@ import XCTest
 
 final class AdaptiveFocusUITests: XCTestCase {
     @MainActor
+    func testLaunchAndRelaunchOpenTodayWithLegacySetupIncomplete() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-onboardingComplete", "NO"]
+        for _ in 0..<2 {
+            app.launch()
+            XCTAssertTrue(app.buttons["today.focusHistory"].waitForExistence(timeout: 8))
+            XCTAssertFalse(app.textFields["First name or nickname"].exists)
+            app.terminate()
+        }
+    }
+
+    @MainActor
     func testExamplesAreAvailableFromToday() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-onboardingComplete", "YES"]
         app.launch()
         open("today.focusHistory", in: app)
         if !app.staticTexts["lab.exampleHistory"].exists {
@@ -33,7 +44,6 @@ final class AdaptiveFocusUITests: XCTestCase {
     func testSimulationAndScheduler() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-onboardingComplete", "YES"]
         app.launch()
         open("study.open", in: app)
         open("Focus Laboratory", in: app)
@@ -58,7 +68,6 @@ final class AdaptiveFocusUITests: XCTestCase {
     func testExplanationAndOptionalReflection() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-onboardingComplete", "YES"]
         app.launch()
         let study = app.buttons["study.open"]
         XCTAssertTrue(study.waitForExistence(timeout: 8))
