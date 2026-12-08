@@ -1,0 +1,33 @@
+name: Pause checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m compileall -q research
+      - run: python -m unittest discover -s research
+      - run: python -m research.benchmark --smoke --output /tmp/pause-benchmark
+      - run: python -m research.pilot_analysis --synthetic
+      - name: Check tracked source for common private credential formats
+        run: |
+          if git grep -IlE -- 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|gh[pousr]_[0-9A-Za-z]{30,}|sk-(proj-)?[0-9A-Za-z_-]{30,}' -- Pause supabase research; then
+            exit 1
+          fi
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test on an available iPhone simulator
+        run: |
+          set -euo pipefail
+          pause_simulator="$(xcrun simctl list devices available --json | python3 -c 'import json, sys; groups=json.load(sys.stdin)["devices"]; print(next(d["udid"] for group, ds in reversed(list(groups.items())) if ".iOS-" in group for d in ds if d["name"].startswith("iPhone")))' )"
+          xcodebuild -scheme Pause -destination "id=$pause_simulator" -parallel-testing-enabled NO -only-testing:PauseTests -only-testing:PauseUITests/AdaptiveFocusUITests CODE_SIGNING_ALLOWED=NO test

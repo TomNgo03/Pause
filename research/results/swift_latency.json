@@ -1,0 +1,12 @@
+{
+  "encoded_observation_bytes" : 79060,
+  "median_microseconds" : 144.667,
+  "method" : "Swift native host, swiftc -O, 50 warm-up runs",
+  "observations" : 120,
+  "os" : "Version 26.6.2 (Build 25G83)",
+  "p95_microseconds" : 147.917,
+  "p99_microseconds" : 156.708,
+  "recommendation_checksum" : 37190,
+  "repetitions" : 1000,
+  "source" : "synthetic full-size local journal"
+}

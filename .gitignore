@@ -6,3 +6,5 @@ xcuserdata/
 .env.*
 supabase/.temp/
 .tools/
+__pycache__/
+.venv/

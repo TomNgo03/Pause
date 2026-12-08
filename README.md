@@ -1,64 +1,69 @@
 # Pause
 
-Pause is a privacy-first iOS app that helps students turn automatic app opening into intentional digital use.
+Pause investigates whether private, explainable recommendations can help students choose focus sessions that fit their goals, time and energy. The iOS app includes an adaptive timer, a study scheduler, optional reflection, a Focus Laboratory and privacy controls. Its existing routine and accessible guide flows remain available from Today.
 
-The product asks three small questions:
+## Try the app
 
-1. What do you want to accomplish?
-2. How much time do you need?
-3. Did you accomplish your intention?
+Open `Pause.xcodeproj` in Xcode, select the **Pause** scheme and an iOS simulator, then run. Complete onboarding and select **Plan a focus session** on Today. The local workflow works without an account, API key or network connection.
 
-The repository contains a one-month, university-portfolio-ready MVP built with SwiftUI and SwiftData. It requires a verified account, while Screen Time shielding uses a prototype fallback when Apple's restricted Family Controls entitlement is unavailable.
+- Start with an intention, select a duration and inspect **Why this recommendation?**
+- End a session and answer any feedback questions you choose.
+- Open **Focus Laboratory** and advance the clearly labeled simulation to see the cold-start transition.
+- Open **Smart Planner**, try a sample workload, and compare schedules and unscheduled work.
 
-## Current scope
+The deployment target is iOS 17. Use Xcode 26 for the checked-in app and optional on-device Coach features. Run `xcodegen generate` when changing `project.yml`. Screen Time shielding requires the separately configured entitlement described in [Screen Time setup](docs/SCREEN_TIME_SETUP.md).
 
-- Ethical onboarding and privacy disclosure
-- Intention and duration planning
-- Recoverable session timer
-- Optional end-of-session reflection
-- Private seven-day dashboard
-- Local-only SwiftData persistence
-- Anonymous CSV export
-- Complete local-data deletion
-- Screen Time service abstraction with prototype fallback
-- Unit tests for session and analytics logic
-- Private pseudonymous profiles and friend codes
-- Accountability circles and cooperative challenges
-- Interactive focus rooms and preset encouragement reactions
-- Guided AI planning coach with a deterministic offline fallback
-- Supabase schema, row-level security, authentication client, and OpenAI Edge Function
-- Mandatory account gateway with simple signup and code-based password recovery
-- Google and Apple sign-in entry points
-- Keychain session restoration with refresh-token rotation
+## How it works
 
-## Requirements
-
-- macOS with Xcode 16 or newer
-- iOS 17 or newer target
-- A physical iPhone for Screen Time testing
-- Apple Developer Program membership and Family Controls entitlement for external distribution
-- XcodeGen (`brew install xcodegen`) to generate the Xcode project
-
-## Run
-
-```bash
-xcodegen generate
-open Pause.xcodeproj
+```mermaid
+flowchart LR
+    Context["Voluntary context"] --> Policies["Eligible durations and local policies"]
+    History["Bounded local history"] --> Policies
+    Policies --> Choice["Recommendation, evidence and override"]
+    Choice --> Timer["Timer and optional reflection"]
+    Timer --> History
+    Timer --> Consent["Separate approved-study consent"]
+    Consent --> Export["User-initiated research JSON"]
+    Tasks["Tasks, prerequisites and time windows"] --> Planner["Three scheduling strategies"]
+    Planner --> Validator["Independent constraint validator"]
 ```
 
-Select the `Pause` scheme and an iOS simulator. Create an account on first launch; Screen Time prototype behavior requires no restricted entitlement.
+LinUCB uses bounded contextual features, ridge regularization and Cholesky solves. Feedback from overrides stays out of the recommended arm. The scheduler compares earliest deadline, weighted priority and bounded beam search. It reports work that could not fit and checks schedules independently.
 
-The generated project intentionally has no restricted entitlement attached, so Prototype Mode can run immediately. For device-level shielding, configure the App Group and Family Controls capability in the Apple Developer portal, attach `Pause/Resources/Pause.entitlements`, enable the `PAUSE_SCREEN_TIME` compilation condition, and follow [docs/SCREEN_TIME_SETUP.md](docs/SCREEN_TIME_SETUP.md).
+## Reproduce the experiments
 
-## Project documents
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r research/requirements.txt
+python -m unittest discover -s research
+python -m research.benchmark --output /tmp/pause-results
+python -m research.pilot_analysis --synthetic
+swiftc -O Pause/Domain/StudyScheduler.swift research/SchedulerBenchmark.swift -o /tmp/pause-scheduler
+/tmp/pause-scheduler
+swiftc -O Pause/Domain/AdaptiveFocus.swift research/FocusPerformance.swift -o /tmp/pause-latency
+/tmp/pause-latency
+```
 
-- [Product and implementation plan](docs/IMPLEMENTATION_PLAN.md)
-- [Ethics and privacy](docs/ETHICS_AND_PRIVACY.md)
-- [Pilot protocol](docs/PILOT_PROTOCOL.md)
-- [Screen Time setup](docs/SCREEN_TIME_SETUP.md)
-- [Social and AI backend setup](docs/BACKEND_SETUP.md)
-- [AI use disclosure template](AI_USAGE.md)
+The checked-in benchmark uses seven synthetic profiles, 30 seeds, two feedback-missingness settings and five policies. Across paired 120-decision runs, mean reward was 0.552 for Fixed 25, 0.559 for Rule based, 0.512 for epsilon greedy, 0.544 for UCB, and 0.566 for LinUCB. LinUCB minus Fixed 25 was 0.0138 (seed-level approximate 95% interval 0.0107–0.0168). The tested policies produced zero ineligible actions. Across 48 synthetic scheduling instances, all 144 schedules passed validation.
 
-## Important limitation
+![Measured synthetic reward curves, regret and seed-level intervals](research/results/policy_benchmark.png)
 
-Pause is a digital-wellbeing reflection tool, not a medical device. It does not diagnose or treat addiction, ADHD, anxiety, depression, or any other health condition.
+The simulator’s reward and oracle are specified by construction. Different environments, objectives and missingness patterns may change the ranking. There are no human-participant results. The build distributed from this repository keeps research enrollment disabled. See [Pilot protocol](docs/PILOT_PROTOCOL.md) for the planned study.
+
+## Verify and inspect
+
+```sh
+xcodebuild -scheme Pause -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -only-testing:PauseTests -only-testing:PauseUITests/AdaptiveFocusUITests test
+```
+
+- [Implementation and data boundaries](docs/ADAPTIVE_IMPLEMENTATION.md)
+- [Algorithm design and model card](docs/ALGORITHM_DESIGN.md)
+- [Reproducibility, data dictionary and limitations](docs/REPRODUCIBILITY.md)
+- [Threat model](docs/THREAT_MODEL.md)
+- [Research report](docs/RESEARCH_REPORT.md)
+- [Contributions and student exercises](CONTRIBUTIONS.md)
+- [Machine-readable synthetic results](research/results)
+
+Pause supports voluntary focus and reflection. The underlying LinUCB method is attributed in the [algorithm notes](docs/ALGORITHM_DESIGN.md). No license was supplied with the repository. Confirm licensing with the repository owner before redistribution.

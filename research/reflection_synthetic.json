@@ -1,0 +1,22 @@
+[
+  {"text":"The room was noisy and notifications kept appearing.","labels":["Environment","Digital interruptions"]},
+  {"text":"I heard the TV from the next room.","labels":["Environment"]},
+  {"text":"People talking outside made it hard to focus.","labels":["Environment"]},
+  {"text":"The noise did not bother me today.","labels":[]},
+  {"text":"No notifications today. I was sleepy after lunch.","labels":["Low energy"]},
+  {"text":"I kept opening Instagram.","labels":["Digital interruptions"]},
+  {"text":"I lost several minutes scrolling.","labels":["Digital interruptions","Time constraint"]},
+  {"text":"It was unclear which formula I was supposed to use.","labels":["Unclear goal","Difficult material"]},
+  {"text":"I didn't know where to start.","labels":["Unclear goal"]},
+  {"text":"I had a general idea but couldn't choose a first step.","labels":["Unclear goal"]},
+  {"text":"I kept getting stuck on the final example.","labels":["Difficult material"]},
+  {"text":"The proof was too hard for me to finish.","labels":["Difficult material"]},
+  {"text":"I ran out of time before reaching the last exercise.","labels":["Time constraint"]},
+  {"text":"Practice started sooner than I expected.","labels":["Time constraint"]},
+  {"text":"I was tired and rushed.","labels":["Low energy","Time constraint"]},
+  {"text":"Choosing small steps worked well.","labels":["Helpful strategy"]},
+  {"text":"Writing an outline helped me finish the paragraph.","labels":["Helpful strategy"]},
+  {"text":"The example said small steps, but I didn't try the approach.","labels":[]},
+  {"text":"Finished the planned work.","labels":[]},
+  {"text":"I saved the document and went downstairs.","labels":[]}
+]
