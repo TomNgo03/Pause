@@ -49,6 +49,7 @@ final class AppModel: ObservableObject {
             await notifications.scheduleSessionEnd(at: draft.plannedEnd)
             route = .active
         } catch {
+            focusStudy.recordStartFailure(enrollmentID: draft.researchEnrollmentID, promptCount: draft.focusPromptCount ?? 0)
             activeSession = nil
             SessionRecoveryStore.clear()
             presentError(error.localizedDescription)

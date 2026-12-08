@@ -3,14 +3,13 @@ import XCTest
 final class AdaptiveFocusUITests: XCTestCase {
     @MainActor
     func testSimulationAndScheduler() {
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-onboardingComplete", "YES"]
         app.launch()
         open("study.open", in: app)
         open("Focus Laboratory", in: app)
-        let toggle = app.switches["lab.demo"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
-        toggle.tap()
+        open("lab.demo", in: app)
         for count in [0, 4, 8] { open("Advance simulated sessions (\(count)/24)", in: app) }
         XCTAssertTrue(app.staticTexts["12 observations · 12 eligible for learning"].exists)
         open("Back", in: app)
@@ -27,6 +26,7 @@ final class AdaptiveFocusUITests: XCTestCase {
 
     @MainActor
     func testExplanationAndOptionalReflection() throws {
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-onboardingComplete", "YES"]
         app.launch()

@@ -239,7 +239,8 @@ private struct FocusLaboratoryContent: View {
 
     var body: some View {
         StudyPage(title: "Focus Laboratory") {
-            Toggle("Simulation / Demonstration Data", isOn: $simulation).accessibilityIdentifier("lab.demo")
+            Button(simulation ? "Return to personal history" : "Open focus simulation") { simulation.toggle() }
+                .buttonStyle(SoftButtonStyle()).accessibilityIdentifier("lab.demo")
             if simulation {
                 Text("Simulation / Demonstration Data").font(.headline)
                 Button("Advance simulated sessions (\(step)/24)") { step = min(24, step + 4) }

@@ -151,6 +151,17 @@ final class FocusStudyStore: ObservableObject {
         edit { $0.events = []; $0.enrollment = nil; $0.withdrawn = true }
     }
 
+    func recordStartFailure(enrollmentID: UUID?, promptCount: Int, now: Date = .now) {
+        guard let enrollment = record.enrollment, enrollment.participant == enrollmentID else { return }
+        edit { state in
+            guard state.events.count < 300 else { return }
+            let day = max(0, Int(now.timeIntervalSince(enrollment.started) / 86400))
+            state.events.append(StudyEvent(relativeDay: day, duration: 0, completed: false, intention: nil,
+                                           perceivedControl: nil, accepted: false, overridden: false,
+                                           interventionCount: promptCount, technicalError: true))
+        }
+    }
+
     func exportResearch() throws -> Data? {
         guard let enrollment = record.enrollment, !record.withdrawn else { return nil }
         let payload = StudyExport(participant: enrollment.participant, condition: enrollment.condition,
