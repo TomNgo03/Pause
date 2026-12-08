@@ -22,10 +22,19 @@ jobs:
           if git grep -IlE -- 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|gh[pousr]_[0-9A-Za-z]{30,}|sk-(proj-)?[0-9A-Za-z_-]{30,}' -- Pause supabase research; then
             exit 1
           fi
+  core-linux:
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test PauseCore on Linux
+        run: swift test --package-path Packages/PauseCore
   ios:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Test PauseCore on macOS
+        run: swift test --package-path Packages/PauseCore
       - name: Build and test on an available iPhone simulator
         run: |
           set -euo pipefail

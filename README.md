@@ -40,12 +40,13 @@ LinUCB uses bounded contextual features, ridge regularization and Cholesky solve
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r research/requirements.txt
+swift test --package-path Packages/PauseCore
 python -m unittest discover -s research
 python -m research.benchmark --output /tmp/pause-results
 python -m research.pilot_analysis --synthetic
-swiftc -O Pause/Domain/StudyScheduler.swift research/SchedulerBenchmark.swift -o /tmp/pause-scheduler
+swiftc -O -parse-as-library Packages/PauseCore/Sources/PauseCore/StudyScheduler.swift research/SchedulerBenchmark.swift -o /tmp/pause-scheduler
 /tmp/pause-scheduler
-swiftc -O Pause/Domain/AdaptiveFocus.swift research/FocusPerformance.swift -o /tmp/pause-latency
+swiftc -O -parse-as-library Packages/PauseCore/Sources/PauseCore/AdaptiveFocus.swift research/FocusPerformance.swift -o /tmp/pause-latency
 /tmp/pause-latency
 ```
 

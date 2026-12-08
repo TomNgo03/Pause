@@ -1,4 +1,5 @@
 import Foundation
+import PauseCore
 
 enum ExampleData {
     static func routineInsights(now: Date = .now) -> (activity: [PauseActivity], responses: [RoutineResponse]) {

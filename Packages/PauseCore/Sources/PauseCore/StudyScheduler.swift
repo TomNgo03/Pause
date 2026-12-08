@@ -1,46 +1,62 @@
 import Foundation
 
-struct StudyTask: Identifiable, Codable, Equatable, Sendable {
-    var id = UUID()
-    var title: String
-    var deadline: Int
-    var effort: Int
-    var priority = 2
-    var difficulty = 2
-    var dependencies: Set<UUID> = []
-    var minimum = 10
-    var maximum = 45
-    var splittable = true
-    var completed = 0
-    var earliest = 0
-    var remaining: Int { max(0, effort - completed) }
+public struct StudyTask: Identifiable, Codable, Equatable, Sendable {
+    public var id = UUID()
+    public var title: String
+    public var deadline: Int
+    public var effort: Int
+    public var priority = 2
+    public var difficulty = 2
+    public var dependencies: Set<UUID> = []
+    public var minimum = 10
+    public var maximum = 45
+    public var splittable = true
+    public var completed = 0
+    public var earliest = 0
+    public var remaining: Int { max(0, effort - completed) }
+
+    public init(id: UUID = UUID(), title: String, deadline: Int, effort: Int, priority: Int = 2, difficulty: Int = 2,
+                dependencies: Set<UUID> = [], minimum: Int = 10, maximum: Int = 45, splittable: Bool = true,
+                completed: Int = 0, earliest: Int = 0) {
+        self.id = id; self.title = title; self.deadline = deadline; self.effort = effort; self.priority = priority
+        self.difficulty = difficulty; self.dependencies = dependencies; self.minimum = minimum; self.maximum = maximum
+        self.splittable = splittable; self.completed = completed; self.earliest = earliest
+    }
 }
 
-struct StudyBlock: Codable, Equatable, Identifiable, Sendable {
-    let task: UUID
-    var start: Int
-    var end: Int
-    var id: Int { start }
-    var duration: Int { end - start }
+public struct StudyBlock: Codable, Equatable, Identifiable, Sendable {
+    public let task: UUID
+    public var start: Int
+    public var end: Int
+    public var id: Int { start }
+    public var duration: Int { end - start }
+
+    public init(task: UUID, start: Int, end: Int) { self.task = task; self.start = start; self.end = end }
 }
 
-struct StudyConstraints: Codable, Equatable, Sendable {
-    var windows: [Range<Int>]
-    var protected: [Range<Int>] = []
-    var minimumBreak = 5
-    var dailyCap = 180
-    var horizon = 1440
-    var preferredDuration = 25
+public struct StudyConstraints: Codable, Equatable, Sendable {
+    public var windows: [Range<Int>]
+    public var protected: [Range<Int>] = []
+    public var minimumBreak = 5
+    public var dailyCap = 180
+    public var horizon = 1440
+    public var preferredDuration = 25
+
+    public init(windows: [Range<Int>], protected: [Range<Int>] = [], minimumBreak: Int = 5, dailyCap: Int = 180,
+                horizon: Int = 1440, preferredDuration: Int = 25) {
+        self.windows = windows; self.protected = protected; self.minimumBreak = minimumBreak
+        self.dailyCap = dailyCap; self.horizon = horizon; self.preferredDuration = preferredDuration
+    }
 }
 
-enum ScheduleStrategy: String, CaseIterable, Identifiable, Sendable {
+public enum ScheduleStrategy: String, CaseIterable, Identifiable, Sendable {
     case deadline = "Deadline-oriented", priority = "Gentle", beam = "Balanced"
-    var id: Self { self }
+    public var id: Self { self }
 }
 
-enum ScheduleError: LocalizedError {
+public enum ScheduleError: LocalizedError {
     case invalidInput, dependencyCycle, invalidBlock
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .invalidInput: "Check task durations, study windows and prerequisite links."
         case .dependencyCycle: "The prerequisites form a loop. Remove one of the links to continue."
@@ -49,14 +65,18 @@ enum ScheduleError: LocalizedError {
     }
 }
 
-struct StudySchedule: Sendable {
-    let blocks: [StudyBlock]
-    let unscheduled: [UUID: Int]
-    let cost: Double
+public struct StudySchedule: Sendable {
+    public let blocks: [StudyBlock]
+    public let unscheduled: [UUID: Int]
+    public let cost: Double
+
+    public init(blocks: [StudyBlock], unscheduled: [UUID: Int], cost: Double) {
+        self.blocks = blocks; self.unscheduled = unscheduled; self.cost = cost
+    }
 }
 
-enum StudyScheduler {
-    static func solve(_ tasks: [StudyTask], constraints: StudyConstraints, strategy: ScheduleStrategy, locked: [StudyBlock] = []) throws -> StudySchedule {
+public enum StudyScheduler {
+    public static func solve(_ tasks: [StudyTask], constraints: StudyConstraints, strategy: ScheduleStrategy, locked: [StudyBlock] = []) throws -> StudySchedule {
         try checkInputs(tasks, constraints)
         try validate(locked, tasks: tasks, constraints: constraints)
         let order = tasks.sorted {
@@ -96,12 +116,12 @@ enum StudyScheduler {
         return best
     }
 
-    static func score(_ blocks: [StudyBlock], tasks: [StudyTask], constraints: StudyConstraints) throws -> Double {
+    public static func score(_ blocks: [StudyBlock], tasks: [StudyTask], constraints: StudyConstraints) throws -> Double {
         try validate(blocks, tasks: tasks, constraints: constraints)
         return summarize(blocks.sorted { $0.start < $1.start }, tasks, constraints).cost
     }
 
-    static func validate(_ blocks: [StudyBlock], tasks: [StudyTask], constraints: StudyConstraints) throws {
+    public static func validate(_ blocks: [StudyBlock], tasks: [StudyTask], constraints: StudyConstraints) throws {
         try checkInputs(tasks, constraints)
         let table = Dictionary(uniqueKeysWithValues: tasks.map { ($0.id, $0) })
         var done: [UUID: Int] = [:]

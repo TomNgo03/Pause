@@ -4,6 +4,9 @@ options:
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
+packages:
+  PauseCore:
+    path: Packages/PauseCore
 settings:
   base:
     SWIFT_VERSION: "5.10"
@@ -27,14 +30,13 @@ targets:
         # Set PAUSE_SOCIAL_FLAG to PAUSE_SOCIAL here, or pass PAUSE_SOCIAL_FLAG=PAUSE_SOCIAL to xcodebuild, to build them.
         PAUSE_SOCIAL_FLAG: ""
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) $(PAUSE_SOCIAL_FLAG)
-    dependencies: []
+    dependencies:
+      - package: PauseCore
   PauseTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - PauseTests
-      - path: research/policy_fixture.json
-        buildPhase: resources
     dependencies:
       - target: Pause
     settings:

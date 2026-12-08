@@ -1,33 +1,42 @@
 import Foundation
 
-struct FocusContext: Codable, Hashable, Sendable {
-    var minutes = 30
-    var energy = 2
-    var difficulty = 2
-    var category = FocusCategory.study
-    var hour = 12
-    var weekday = 1
+public struct FocusContext: Codable, Hashable, Sendable {
+    public var minutes = 30
+    public var energy = 2
+    public var difficulty = 2
+    public var category = FocusCategory.study
+    public var hour = 12
+    public var weekday = 1
 
-    var breakMinutes: Int { energy == 1 ? 5 : 3 }
-    var actions: [Int] { [10, 15, 20, 25, 35, 45].filter { $0 + breakMinutes <= minutes } }
+    public init(minutes: Int = 30, energy: Int = 2, difficulty: Int = 2, category: FocusCategory = .study, hour: Int = 12, weekday: Int = 1) {
+        self.minutes = minutes; self.energy = energy; self.difficulty = difficulty
+        self.category = category; self.hour = hour; self.weekday = weekday
+    }
+
+    public var breakMinutes: Int { energy == 1 ? 5 : 3 }
+    public var actions: [Int] { [10, 15, 20, 25, 35, 45].filter { $0 + breakMinutes <= minutes } }
 }
 
-enum FocusCategory: String, CaseIterable, Codable, Identifiable, Sendable {
+public enum FocusCategory: String, CaseIterable, Codable, Identifiable, Sendable {
     case study = "Study", reading = "Reading", creative = "Creative work", other = "Other"
-    var id: Self { self }
+    public var id: Self { self }
 }
 
-enum FocusPolicy: String, CaseIterable, Codable, Sendable {
+public enum FocusPolicy: String, CaseIterable, Codable, Sendable {
     case fixed = "Fixed 25", rules = "Rule based", epsilon = "Epsilon greedy", ucb = "UCB", linear = "LinUCB"
 }
 
-struct FocusFeedback: Codable, Equatable, Sendable {
-    var intention: Double?
-    var control: Double?
-    var suitability: Double?
-    var helpfulness: Double?
+public struct FocusFeedback: Codable, Equatable, Sendable {
+    public var intention: Double?
+    public var control: Double?
+    public var suitability: Double?
+    public var helpfulness: Double?
 
-    var reward: Double? {
+    public init(intention: Double? = nil, control: Double? = nil, suitability: Double? = nil, helpfulness: Double? = nil) {
+        self.intention = intention; self.control = control; self.suitability = suitability; self.helpfulness = helpfulness
+    }
+
+    public var reward: Double? {
         let weighted = [(intention, 0.45), (control, 0.25), (suitability, 0.15), (helpfulness, 0.15)]
             .compactMap { value, weight in
                 value.flatMap { $0.isFinite && (0...1).contains($0) ? ($0, weight) : nil }
@@ -38,41 +47,54 @@ struct FocusFeedback: Codable, Equatable, Sendable {
     }
 }
 
-struct FocusDecision: Codable, Equatable, Sendable {
-    let minutes: Int
-    let policy: FocusPolicy
-    let vector: [Double]
-    let uncertainty: Double?
-    let contributions: [Double]
-    let evidence: Int
-    let alternatives: [Int]
-    let reason: String
-    var version: Int { 1 }
+public struct FocusDecision: Codable, Equatable, Sendable {
+    public let minutes: Int
+    public let policy: FocusPolicy
+    public let vector: [Double]
+    public let uncertainty: Double?
+    public let contributions: [Double]
+    public let evidence: Int
+    public let alternatives: [Int]
+    public let reason: String
+    public var version: Int { 1 }
+
+    public init(minutes: Int, policy: FocusPolicy, vector: [Double], uncertainty: Double?, contributions: [Double],
+                evidence: Int, alternatives: [Int], reason: String) {
+        self.minutes = minutes; self.policy = policy; self.vector = vector; self.uncertainty = uncertainty
+        self.contributions = contributions; self.evidence = evidence; self.alternatives = alternatives; self.reason = reason
+    }
 }
 
-struct FocusObservation: Codable, Identifiable, Equatable, Sendable {
-    let id: UUID
-    let end: Date
-    let decision: FocusDecision
-    let actual: Int
-    let followed: Bool
-    let hour: Int
-    let feedback: FocusFeedback
-    let themes: [ReflectionTheme]
-    let interruption: String?
-    let interventionHelpful: Bool?
-    var learningEnabled: Bool? = nil
+public struct FocusObservation: Codable, Identifiable, Equatable, Sendable {
+    public let id: UUID
+    public let end: Date
+    public let decision: FocusDecision
+    public let actual: Int
+    public let followed: Bool
+    public let hour: Int
+    public let feedback: FocusFeedback
+    public let themes: [ReflectionTheme]
+    public let interruption: String?
+    public let interventionHelpful: Bool?
+    public var learningEnabled: Bool? = nil
 
-    var canLearn: Bool { learningEnabled != false && followed && feedback.reward != nil }
+    public init(id: UUID, end: Date, decision: FocusDecision, actual: Int, followed: Bool, hour: Int, feedback: FocusFeedback,
+                themes: [ReflectionTheme], interruption: String?, interventionHelpful: Bool?, learningEnabled: Bool? = nil) {
+        self.id = id; self.end = end; self.decision = decision; self.actual = actual; self.followed = followed; self.hour = hour
+        self.feedback = feedback; self.themes = themes; self.interruption = interruption
+        self.interventionHelpful = interventionHelpful; self.learningEnabled = learningEnabled
+    }
+
+    public var canLearn: Bool { learningEnabled != false && followed && feedback.reward != nil }
 }
 
-enum BehavioralFeatureEngine {
-    static let labels = ["Baseline", "Available time", "Energy", "Difficulty", "Morning/afternoon cycle",
+public enum BehavioralFeatureEngine {
+    public static let labels = ["Baseline", "Available time", "Energy", "Difficulty", "Morning/afternoon cycle",
                          "Early/late cycle", "Week cycle (sine)", "Week cycle (cosine)",
                          "Reading", "Creative work", "Other work", "Recent feedback", "Feedback available"]
-    static let version = 1
+    public static let version = 1
 
-    static func vector(_ context: FocusContext, history: [FocusObservation], before: Date) -> [Double] {
+    public static func vector(_ context: FocusContext, history: [FocusObservation], before: Date) -> [Double] {
         let recent = history.filter { $0.end < before && $0.learningEnabled != false }
             .sorted { $0.end < $1.end }.suffix(30)
         let rewards = recent.compactMap { $0.feedback.reward }
@@ -88,11 +110,11 @@ enum BehavioralFeatureEngine {
     }
 }
 
-enum AdaptiveFocus {
-    static let historyLimit = 120
-    static let coldStart = 10
+public enum AdaptiveFocus {
+    public static let historyLimit = 120
+    public static let coldStart = 10
 
-    static func recommend(_ context: FocusContext, history: [FocusObservation], policy: FocusPolicy = .linear,
+    public static func recommend(_ context: FocusContext, history: [FocusObservation], policy: FocusPolicy = .linear,
                           now: Date = .now, explorationSample: Double = 1, exploration: Double = 0.65,
                           minimumEvidence: Int = coldStart, discount: Double = 0.98) -> FocusDecision? {
         let eligible = context.actions
@@ -147,7 +169,7 @@ enum AdaptiveFocus {
     }
 
     // Ridge-regularized normal equations solved by Cholesky factorization.
-    static func linear(_ x: [Double], observations: [([Double], Double)], discount: Double) -> (Double, Double, [Double]) {
+    public static func linear(_ x: [Double], observations: [([Double], Double)], discount: Double) -> (Double, Double, [Double]) {
         let size = x.count
         var lower = Array(repeating: Array(repeating: 0.0, count: size), count: size)
         var b = Array(repeating: 0.0, count: size)
@@ -186,13 +208,13 @@ enum AdaptiveFocus {
     }
 }
 
-enum ReflectionTheme: String, Codable, CaseIterable, Identifiable, Sendable {
+public enum ReflectionTheme: String, Codable, CaseIterable, Identifiable, Sendable {
     case environmental = "Environment", digital = "Digital interruptions", unclear = "Unclear goal"
     case difficult = "Difficult material", energy = "Low energy", time = "Time constraint"
     case strategy = "Helpful strategy", uncertain = "Other or uncertain"
-    var id: Self { self }
+    public var id: Self { self }
 
-    static let lexiconVersion = 1
+    public static let lexiconVersion = 1
     private static let phrases: [Self: [String]] = [
         .environmental: ["noise", "noisy", "people talking"],
         .digital: ["notification", "notifications", "social media", "scrolling", "phone buzzed"],
@@ -202,7 +224,7 @@ enum ReflectionTheme: String, Codable, CaseIterable, Identifiable, Sendable {
         .strategy: ["worked well", "helped me", "small steps"]
     ]
 
-    static func classify(_ text: String) -> [(theme: Self, matches: Int)] {
+    public static func classify(_ text: String) -> [(theme: Self, matches: Int)] {
         let words = text.lowercased().split(whereSeparator: { !$0.isLetter && $0 != "'" }).map(String.init)
         return allCases.compactMap { theme in
             let hits = phrases[theme, default: []].filter { phrase in

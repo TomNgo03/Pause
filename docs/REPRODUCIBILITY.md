@@ -18,4 +18,4 @@ Research exports include schema version, random identifier, assigned policy, wit
 
 The sample lab is a teaching tool. Its outcomes follow a deterministic constructed preference. It and the Python simulator provide no evidence of effects on students.
 
-Compile `research/ReflectionBenchmark.swift` with `Pause/Domain/AdaptiveFocus.swift` using `swiftc -O` and run the output from the repo root. The English examples were authored for the benchmark and do not constitute an independent human-rated validation set. The checked-in reflection metrics are descriptive. The native latency check uses 1,000 recommendations after 50 warm-up calls, with no simulator UI work included.
+Compile `research/ReflectionBenchmark.swift` with `Packages/PauseCore/Sources/PauseCore/AdaptiveFocus.swift` using `swiftc -O -parse-as-library` and run the output from the repo root. The English examples were authored for the benchmark and do not constitute an independent human-rated validation set. The checked-in reflection metrics are descriptive. The native latency check uses 1,000 recommendations after 50 warm-up calls, with no simulator UI work included.

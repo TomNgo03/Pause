@@ -1,4 +1,5 @@
 import XCTest
+import PauseCore
 @testable import Pause
 
 final class AdaptiveStudyTests: XCTestCase {
@@ -20,100 +21,8 @@ final class AdaptiveStudyTests: XCTestCase {
         }
     }
 
-    func testRewardRenormalizesAndAbstains() {
-        XCTAssertNil(FocusFeedback().reward)
-        XCTAssertNil(FocusFeedback(suitability: 1).reward)
-        XCTAssertNil(FocusFeedback(intention: .nan).reward)
-        XCTAssertEqual(FocusFeedback(intention: 0.5).reward, 0.5)
-        XCTAssertEqual(FocusFeedback(intention: 1, control: 0).reward ?? -1, 0.45 / 0.7, accuracy: 1e-10)
-    }
-
-    func testFeatureBoundsMissingHistoryAndTimeLeakage() throws {
-        let now = Date(timeIntervalSince1970: 1000)
-        let context = FocusContext(minutes: 40, energy: 2, difficulty: 3, hour: 6)
-        let future = try observation(context, now: now.addingTimeInterval(10))
-        let x = BehavioralFeatureEngine.vector(context, history: [future], before: now)
-        XCTAssertEqual(x.count, BehavioralFeatureEngine.labels.count)
-        XCTAssertEqual(x[4], 1, accuracy: 1e-9)
-        XCTAssertEqual(x[5], 0, accuracy: 1e-9)
-        XCTAssertEqual(x.last, 0)
-        XCTAssertTrue(x.allSatisfy { abs($0) <= 1 })
-        XCTAssertEqual(BehavioralFeatureEngine.vector(context, history: [future], before: now.addingTimeInterval(20)).last, 1)
-    }
-
-    func testColdStartOverrideAndPolicyEligibility() throws {
-        let now = Date(timeIntervalSince1970: 5000)
-        let input = FocusContext(minutes: 28, energy: 1)
-        let history = try (1...12).map { try observation(input, now: now.addingTimeInterval(-Double($0))) }
-        XCTAssertEqual(AdaptiveFocus.recommend(input, history: Array(history.prefix(9)), now: now)?.policy, .rules)
-        XCTAssertEqual(AdaptiveFocus.recommend(input, history: history, now: now)?.policy, .linear)
-        let overrides = history.map {
-            FocusObservation(id: $0.id, end: $0.end, decision: $0.decision, actual: 20, followed: false,
-                             hour: 12, feedback: $0.feedback, themes: [], interruption: nil, interventionHelpful: nil)
-        }
-        XCTAssertEqual(AdaptiveFocus.recommend(input, history: overrides, now: now)?.policy, .rules)
-        XCTAssertNil(AdaptiveFocus.recommend(FocusContext(minutes: 5), history: [], now: now))
-        for budget in 5...65 {
-            let context = FocusContext(minutes: budget, energy: 1)
-            for policy in FocusPolicy.allCases {
-                let result = AdaptiveFocus.recommend(context, history: history, policy: policy, now: now, explorationSample: 0.032)
-                XCTAssertEqual(result, AdaptiveFocus.recommend(context, history: history, policy: policy, now: now, explorationSample: 0.032))
-                if let result {
-                    XCTAssertTrue(context.actions.contains(result.minutes))
-                    XCTAssertFalse(result.alternatives.contains(result.minutes))
-                }
-            }
-        }
-    }
-
-    func testLinUCBSharedFixture() throws {
-        struct Fixture: Decodable {
-            struct Row: Decodable { let features: [Double]; let reward: Double }
-            let context: [Double]
-            let observations: [Row]
-            let discount: Double
-            let expectedReward: Double
-            let expectedUncertainty: Double
-            let expectedContributions: [Double]
-        }
-        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "policy_fixture", withExtension: "json"))
-        let fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: url))
-        let result = AdaptiveFocus.linear(fixture.context, observations: fixture.observations.map { ($0.features, $0.reward) },
-                                         discount: fixture.discount)
-        XCTAssertEqual(result.0, fixture.expectedReward, accuracy: 1e-9)
-        XCTAssertEqual(result.1, fixture.expectedUncertainty, accuracy: 1e-9)
-        for (value, expected) in zip(result.2, fixture.expectedContributions) {
-            XCTAssertEqual(value, expected, accuracy: 1e-9)
-        }
-        let stressed = AdaptiveFocus.linear([1, 1], observations: Array(repeating: ([1, 1], 1), count: 120), discount: 0.98)
-        XCTAssertTrue(stressed.0.isFinite && stressed.1.isFinite)
-    }
-
-    func testScheduleDependenciesProtectedTimeAndReplanning() throws {
-        let first = StudyTask(title: "Read", deadline: 100, effort: 25)
-        var second = StudyTask(title: "Write", deadline: 140, effort: 35)
-        second.dependencies = [first.id]
-        let constraints = StudyConstraints(windows: [0..<150], protected: [40..<60], dailyCap: 75)
-        for strategy in ScheduleStrategy.allCases {
-            let result = try StudyScheduler.solve([second, first], constraints: constraints, strategy: strategy)
-            XCTAssertEqual(result.unscheduled.count, 0)
-            try StudyScheduler.validate(result.blocks, tasks: [first, second], constraints: constraints)
-            let locked = try XCTUnwrap(result.blocks.first)
-            let replanned = try StudyScheduler.solve([first, second], constraints: constraints, strategy: strategy, locked: [locked])
-            XCTAssertEqual(replanned.blocks.first, locked)
-        }
-        XCTAssertThrowsError(try StudyScheduler.validate([StudyBlock(task: second.id, start: 30, end: 65)],
-                                                         tasks: [first, second], constraints: constraints))
-        var cycle = first
-        cycle.dependencies = [second.id]
-        XCTAssertThrowsError(try StudyScheduler.solve([cycle, second], constraints: constraints, strategy: .beam))
-    }
-
-    func testInterventionsAndReflectionAbstain() {
-        XCTAssertTrue(ReflectionTheme.classify("A gentle pause.").isEmpty)
-        XCTAssertTrue(ReflectionTheme.classify("No notifications today.").isEmpty)
-        XCTAssertEqual(Set(ReflectionTheme.classify("Noise and notifications made me feel rushed.").map(\.theme)),
-                       [.environmental, .digital, .time])
+    // Model, scheduler and reflection-lexicon tests live in Packages/PauseCore/Tests.
+    func testInterventionsAbstain() {
         let now = Date.now
         let context = FocusContext(energy: 1)
         XCTAssertEqual(InterventionPolicy.suggest(context: context, enabled: false, now: now, shown: [], recentlyDeclined: false), .none)

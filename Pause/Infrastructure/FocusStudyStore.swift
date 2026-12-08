@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import PauseCore
 
 enum StudyIntervention: String, Codable, Sendable {
     case none, clarify, breakSuggestion

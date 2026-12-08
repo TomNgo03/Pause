@@ -1,4 +1,5 @@
 import SwiftUI
+import PauseCore
 
 struct StudyPlannerView: View {
     @EnvironmentObject private var model: AppModel

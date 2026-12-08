@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import PauseCore
 
 enum IntentionCategory: String, Codable, CaseIterable, Identifiable {
     case message = "Reply to a message"

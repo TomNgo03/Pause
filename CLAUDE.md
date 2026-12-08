@@ -6,8 +6,8 @@ Read this before every task. The roadmap is in `PLAN.md`; work on one task from 
 
 An iOS app (SwiftUI, iOS 17+, built with Xcode 26) that helps students choose focus sessions. Its core is:
 
-- **Adaptive focus.** `Pause/Domain/AdaptiveFocus.swift` holds a disjoint LinUCB contextual bandit. It recommends a block length (10/15/20/25/35/45 min) from 13 bounded features, solves with Cholesky, and discounts older feedback by 0.98. A starter rule is used until there are 10 learnable observations. Every decision stores its feature vector, per-feature contributions and uncertainty, so it can be explained.
-- **Smart Planner.** `Pause/Domain/StudyScheduler.swift` schedules tasks with three strategies (earliest deadline, priority, beam search) and checks every plan with an independent validator.
+- **Adaptive focus.** `Packages/PauseCore/Sources/PauseCore/AdaptiveFocus.swift` holds a disjoint LinUCB contextual bandit. It recommends a block length (10/15/20/25/35/45 min) from 13 bounded features, solves with Cholesky, and discounts older feedback by 0.98. A starter rule is used until there are 10 learnable observations. Every decision stores its feature vector, per-feature contributions and uncertainty, so it can be explained.
+- **Smart Planner.** `Packages/PauseCore/Sources/PauseCore/StudyScheduler.swift` schedules tasks with three strategies (earliest deadline, priority, beam search) and checks every plan with an independent validator.
 - **Reflection.** Optional questions after a session become a 0–1 reward (weights 0.45/0.25/0.15/0.15, renormalized; at least 0.25 weight must be answered or nothing is learned). A small English keyword lexicon (`ReflectionTheme.classify`) tags free text.
 - **Privacy.** Focus data stays on the device. Research enrollment is disabled in the distributed build (`PauseApprovedStudyEnrollment` in Info.plist).
 
@@ -18,11 +18,12 @@ The overall goal: **a focus coach that learns how you work, explains every sugge
 | Path | Contents |
 | --- | --- |
 | `Pause/App/` | `PauseApp`, `AppModel` (routes, shared stores), `RootView` (route switch, tab bar) |
-| `Pause/Domain/` | Pure logic: `AdaptiveFocus`, `StudyScheduler`, `IntentionalSession` (SessionDraft, SwiftData model), `ExampleData`, care routines |
+| `Packages/PauseCore/` | Swift package (Foundation only, iOS 17 / macOS 14, builds on Linux): `AdaptiveFocus`, feature engine, `FocusFeedback`, `ReflectionTheme`, `StudyScheduler`, with their tests in `Tests/PauseCoreTests` |
+| `Pause/Domain/` | App-side logic: `IntentionalSession` (SessionDraft, SwiftData model), `ExampleData`, care routines |
 | `Pause/Features/` | SwiftUI screens. `AdaptiveFocusView.swift` holds the focus planner, explanation sheet, Focus Laboratory and privacy screen |
 | `Pause/Infrastructure/` | Stores and services: `FocusStudyStore` (JSON at Application Support/PauseFocus/study-v1.json), `CareStore` and `PreferencesStore` (UserDefaults), `AIPlanningService` (on-device Foundation Models with an offline fallback), `ScreenTimeService`, Supabase `AuthService`/`SocialStore` (only built with `PAUSE_SOCIAL`) |
 | `Pause/Design/PauseTheme.swift` | Colors and shared components: `EditorialCard`, `PrimaryButtonStyle`, `SoftButtonStyle`, `MetricPill`, `PauseIcon` |
-| `PauseTests/`, `PauseUITests/` | XCTest unit and UI tests |
+| `PauseTests/`, `PauseUITests/` | XCTest app unit tests (stores, sessions, example data) and UI tests |
 | `research/` | Python reference implementation (`bandits.py`), benchmark, pilot analysis, cross-language fixture (`policy_fixture.json`), results |
 | `ScreenTimeExtensions/` | DeviceActivity monitor source. **Not yet a build target**; it is compiled only under `PAUSE_SCREEN_TIME`, which nothing sets |
 | `supabase/` | Edge functions and migrations for the social and account features |
@@ -33,6 +34,9 @@ The overall goal: **a focus coach that learns how you work, explains every sugge
 ```sh
 # Regenerate the Xcode project after adding/removing files or targets (project.yml is the source of truth)
 xcodegen generate
+
+# Core model and scheduler tests (macOS or Linux, seconds)
+swift test --package-path Packages/PauseCore
 
 # iOS unit + adaptive UI tests (CI runs the same)
 xcodebuild -scheme Pause -destination 'platform=iOS Simulator,name=iPhone 17' \
@@ -68,13 +72,13 @@ Pause has no onboarding; the app opens on Today. Use `accessibilityIdentifier` o
 - On-device AI only (`FoundationModels`, behind `#if canImport(FoundationModels)` and `@available(iOS 26, *)`), always with a non-AI fallback.
 
 **Swift and UI style**
-- Keep pure logic in `Pause/Domain` (Foundation only, no SwiftUI), so it can be tested and later moved into a Swift package.
+- Put pure model and scheduling logic in `Packages/PauseCore` (Foundation only, no SwiftUI or Apple-only frameworks, so it builds on Linux), with tests in `Packages/PauseCore/Tests`. App-only logic that needs SwiftData or care types stays in `Pause/Domain`.
 - Study screens use `StudyPage`, `EditorialCard` and `PauseTheme`. They allow dark mode, so prefer the adaptive colors (`ink`, `muted`, `orange`, `paper`, `cream`) over fixed ones.
 - Tap targets are at least 44 pt. Charts need an accessibility label. Respect Reduce Motion.
 - Match the existing compact style. Don't reformat files you aren't otherwise changing.
 
 **Workflow**
-- One task per branch: `task/<ID>-short-name` (for example `task/P1.2-hybrid-linucb`).
+- Work directly on `main`: no task branches and no pull requests. When a task is done and its tests pass, commit it and push to `origin main`.
 - Write or update tests first, then implement, then run every command above that applies.
 - Tasks marked **Owner decision** need the owner's answer before you start. Tasks marked **Student-led** are for the owner to write; review and test them, but don't write the core logic.
 - After each task, add a row to `DECISIONS.md` (what you chose, alternatives, why) and to the development log in `AI_USAGE.md`. Leave the "student decision/review" column for the owner.

@@ -1,6 +1,7 @@
 import Charts
 import SwiftUI
 import UniformTypeIdentifiers
+import PauseCore
 
 struct StudyPage<Content: View>: View {
     @EnvironmentObject private var model: AppModel
