@@ -11,6 +11,8 @@ Open `Pause.xcodeproj` in Xcode, select the **Pause** scheme and an iOS simulato
 - Open **Focus Laboratory** and advance the clearly labeled simulation to see the cold-start transition.
 - Open **Smart Planner**, try a sample workload, and compare schedules and unscheduled work.
 
+iPhone simulator captures: [recommendation explanation](docs/screenshots/recommendation-explanation.png) and [validated study plan](docs/screenshots/validated-study-plan.png).
+
 The deployment target is iOS 17. Use Xcode 26 for the checked-in app and optional on-device Coach features. Run `xcodegen generate` when changing `project.yml`. Screen Time shielding requires the separately configured entitlement described in [Screen Time setup](docs/SCREEN_TIME_SETUP.md).
 
 ## How it works
