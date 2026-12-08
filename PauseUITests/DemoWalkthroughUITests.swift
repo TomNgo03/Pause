@@ -22,25 +22,48 @@ final class DemoWalkthroughUITests: XCTestCase {
         snap("3-promises", app)
         tap("Back", in: app)
 
-        tap("today.focusHistory", in: app)
-        XCTAssertTrue(app.staticTexts["Focus Laboratory"].waitForExistence(timeout: 5))
-        if !app.staticTexts["lab.exampleHistory"].waitForExistence(timeout: 2) { tap("Show example sessions", in: app) }
-        tap("Inspect model evidence", in: app)
-        XCTAssertTrue(element("explain.chart", in: app).waitForExistence(timeout: 5), "A learned model shows the fit chart")
-        XCTAssertTrue(app.staticTexts["Top reasons"].exists || app.staticTexts["TOP REASONS"].exists)
-        snap("4-why-learned", app)
-        app.swipeUp()
-        snap("5-why-what-would-change", app)
-        app.buttons["Done"].tap()
-        tap("Back", in: app)
-
         tap("study.open", in: app)
         XCTAssertTrue(element("study.ownLength", in: app).waitForExistence(timeout: 8))
-        snap("6-coach", app)
+        snap("4-coach", app)
+        let preview = element("study.examplePreview", in: app)
+        scrollTo(preview, in: app)
+        preview.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(element("study.exampleBadge", in: app).waitForExistence(timeout: 8), "Example data is labelled")
+        XCTAssertFalse(element("study.start", in: app).isEnabled, "Example previews can't start a real session")
+        tap("study.why", in: app)
+        XCTAssertTrue(element("explain.chart", in: app).waitForExistence(timeout: 5), "A learned model shows the fit chart")
+        XCTAssertTrue(app.staticTexts["Top reasons"].exists || app.staticTexts["TOP REASONS"].exists)
+        snap("5-why-learned", app)
+        app.swipeUp()
+        snap("6-why-what-would-change", app)
+        app.buttons["Done"].tap()
+        scrollTo(preview, in: app)
+        preview.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(element("study.exampleBadge", in: app).waitForNonExistence(timeout: 5))
         tap("study.moreTools", in: app)
         tap("Break a goal into steps", in: app)
         tap("coach.back", in: app)
         XCTAssertTrue(app.staticTexts["Your next focus block"].waitForExistence(timeout: 5), "Coach screen has a way back")
+    }
+
+    /// The demo path still works at the largest accessibility text size.
+    @MainActor
+    func testLargestTextSize() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(element("today.mission", in: app).waitForExistence(timeout: 8))
+        snap("large-1-today", app)
+        tap("today.promises", in: app)
+        let count = element("promises.requestCount", in: app)
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertEqual(count.label, "0")
+        snap("large-2-promises", app)
+        tap("Back", in: app)
+        tap("study.open", in: app)
+        XCTAssertTrue(element("study.examplePreview", in: app).waitForExistence(timeout: 8))
+        snap("large-3-coach", app)
     }
 
     @MainActor

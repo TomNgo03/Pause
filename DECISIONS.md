@@ -24,3 +24,11 @@ One entry per roadmap task (see the template at the end of `PLAN.md`). The "Owne
 - Alternatives: a separate focus app (would split the story again); LLM-written explanations (could disagree with the model); blocking traffic instead of counting it (would change app behaviour and could break system frameworks).
 - Evidence: PauseCore tests (estimates match the chosen arm, counterfactuals re-run the model, weekly summary rules), the `NetworkAuditTests` unit tests, and `DemoWalkthroughUITests`, which follows the demo path and asserts the request count is 0.
 - Owner review: ______
+
+## Demo polish: example preview, accessibility, pitch handout — 2026-12-08
+- Chose: a "Preview with example sessions" toggle on the coach. It appears only while the person has fewer than 10 learnable reflections. When on, the coach and its explanation both use `ExampleData.observations()` with the linear policy, so the numbers still come from the model that made the suggestion. The card is labelled "Example sessions, not yours", and Start is disabled, so example decisions are never saved as real sessions.
+- Accessibility: the large serif headings on Today, the quick check and Promises now scale with Dynamic Type (`serifFont`), capped at 1.5× so words wrap between words. The profile initial is capped at xxLarge so it stays inside its circle. The section "+" button now has a 44 pt target and a VoiceOver label, and the check-in animation respects Reduce Motion. A UI test runs the demo path at the largest accessibility text size.
+- `docs/PITCH.md`: a one-page handout for judges, which takes its evidence numbers from the README's synthetic benchmark and labels them as synthetic.
+- Alternatives: seeding example sessions into the real journal (would mix fake and real data); fixed font sizes with `minimumScaleFactor` (shrinks text instead of honouring the reader's setting).
+- Evidence: `DemoWalkthroughUITests` (preview badge, disabled Start, learned chart; largest-text path), plus `PauseTests` and `AdaptiveFocusUITests`, all passing.
+- Owner review: ______

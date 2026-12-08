@@ -50,7 +50,7 @@ struct HomeView: View {
                 Text(model.preferences.nickname.isEmpty
                      ? "Good \(dayPart)."
                      : "Good \(dayPart),\n\(model.preferences.nickname).")
-                    .font(.system(size: 38, weight: .bold, design: .serif)).tracking(-1)
+                    .serifFont(38).tracking(-1)
             }
             Spacer()
             Button { model.route = .profile } label: {
@@ -58,7 +58,8 @@ struct HomeView: View {
                     if let initial = model.preferences.nickname.first { Text(String(initial).uppercased()) }
                     else { Image(systemName: "person.fill") }
                 }
-                .font(.headline).foregroundStyle(.white).frame(width: 46, height: 46)
+                .font(.headline).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .foregroundStyle(.white).frame(width: 46, height: 46)
                 .background(PauseTheme.forest, in: Circle())
             }
             .accessibilityLabel("Open profile")
@@ -70,9 +71,9 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 12) {
                     Label("WHY PAUSE", systemImage: "pause.fill").font(.caption.bold()).tracking(1.4)
-                    Text("Pause gives your attention back.").font(.system(size: 27, weight: .bold, design: .serif))
+                    Text("Pause gives your attention back.").serifFont(27)
                     Text("It suggests, explains why, and never decides for you or sends your data away.")
-                        .font(.system(size: 19, weight: .semibold, design: .serif)).lineSpacing(2)
+                        .serifFont(19, weight: .semibold, relativeTo: .title3).lineSpacing(2)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("today.mission")
@@ -100,7 +101,7 @@ struct HomeView: View {
         EditorialCard(color: PauseTheme.forest) {
             VStack(alignment: .leading, spacing: 16) {
                 Text("READY FOR A QUICK CHECK?").font(.caption.bold()).tracking(1.4).foregroundStyle(PauseTheme.sage)
-                Text(routine.title).font(.system(size: 29, weight: .bold, design: .serif)).foregroundStyle(.white)
+                Text(routine.title).serifFont(29).foregroundStyle(.white)
                 Text(routine.detail).foregroundStyle(.white.opacity(0.72))
                 Button { selectedRoutine = routine } label: {
                     Text("Choose what to do").font(.headline).foregroundStyle(PauseTheme.ink).frame(maxWidth: .infinity).padding(.vertical, 14).background(PauseTheme.sage, in: Capsule())
@@ -113,7 +114,7 @@ struct HomeView: View {
         EditorialCard(color: PauseTheme.forest) {
             VStack(alignment: .leading, spacing: 12) {
                 Image(systemName: "checkmark.circle.fill").font(.title).foregroundStyle(PauseTheme.sage)
-                Text("You made room for today.").font(.system(size: 28, weight: .bold, design: .serif)).foregroundStyle(.white)
+                Text("You made room for today.").serifFont(28).foregroundStyle(.white)
                 Text("No streak to protect and no score to chase. Come back when a check would help.").foregroundStyle(.white.opacity(0.72))
             }
         }
@@ -129,6 +130,7 @@ struct HomeView: View {
 private struct ChoiceSheet: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let routine: CareRoutine
     @State private var completed = false
     @State private var choosingTime = false
@@ -137,7 +139,7 @@ private struct ChoiceSheet: View {
         VStack(alignment: .leading, spacing: 22) {
             Capsule().fill(PauseTheme.ink.opacity(0.15)).frame(width: 40, height: 5).frame(maxWidth: .infinity)
             if completed {
-                Text("One question—not a score.").font(.system(size: 32, weight: .bold, design: .serif))
+                Text("One question—not a score.").serifFont(32)
                 Text("Did this check help you feel prepared?").font(.title3.weight(.semibold))
                 Text("A completed reminder only records a tap. This answer helps Pause understand whether the design supported you.").foregroundStyle(PauseTheme.muted)
                 ForEach(RoutineResponse.Feeling.allCases, id: \.self) { feeling in
@@ -149,7 +151,7 @@ private struct ChoiceSheet: View {
                 }
                 Button("Skip reflection") { dismiss() }.foregroundStyle(PauseTheme.muted).frame(maxWidth: .infinity)
             } else if choosingTime {
-                Text("Choose a better moment").font(.system(size: 32, weight: .bold, design: .serif))
+                Text("Choose a better moment").serifFont(32)
                 ForEach([5, 10, 30], id: \.self) { minutes in
                     Button("In \(minutes) minutes") {
                         dismiss()
@@ -158,10 +160,10 @@ private struct ChoiceSheet: View {
                 }
                 Button("Back") { choosingTime = false }.frame(minHeight: 44)
             } else {
-                Text("A pause is a choice.").font(.system(size: 32, weight: .bold, design: .serif))
+                Text("A pause is a choice.").serifFont(32)
                 Text(routine.title).font(.title3.weight(.semibold))
                 Text("Choose what fits this moment. ‘Later’ is not failure—it is a plan to return.").foregroundStyle(PauseTheme.muted)
-                Button { model.care.complete(routine); withAnimation { completed = true } } label: { Label("I checked", systemImage: "checkmark.circle.fill") }.buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("routine.checked")
+                Button { model.care.complete(routine); withAnimation(reduceMotion ? nil : .default) { completed = true } } label: { Label("I checked", systemImage: "checkmark.circle.fill") }.buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("routine.checked")
                 Button {
                     choosingTime = true
                 } label: { Label("Choose a better moment", systemImage: "clock.arrow.circlepath").frame(maxWidth: .infinity) }.buttonStyle(SoftButtonStyle()).accessibilityIdentifier("routine.later")

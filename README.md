@@ -32,7 +32,7 @@ Open **Today → See our promises** during a demo:
 
 Open `Pause.xcodeproj` in Xcode 26, choose the **Pause** scheme and an iPhone simulator, and run. No account, API key or network connection is needed. The 4-minute live demo path is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
-Focus history and Smart Planner open with clearly labeled example data until you have your own. The focus coach uses a simple starter rule until you have 10 sessions with a reflection; after that it learns from you.
+Focus history and Smart Planner open with clearly labeled example data until you have your own. The focus coach uses a simple starter rule until you have 10 sessions with a reflection; after that it learns from you. To see a learned explanation straight away, turn on **Preview with example sessions** on the focus screen. It uses labelled example data and saves nothing. A one-page summary for judges is in [docs/PITCH.md](docs/PITCH.md).
 
 The deployment target is iOS 17. Run `xcodegen generate` after changing `project.yml`. Screen Time shielding needs a separate entitlement ([Screen Time setup](docs/SCREEN_TIME_SETUP.md)). Accounts and social features are parked behind the `PAUSE_SOCIAL` build flag and are not in the default app.
 

@@ -53,11 +53,24 @@ private struct AdaptiveFocusContent: View {
     @State private var promptCount = 0
     @State private var starting = false
     @State private var result: FocusDecision?
+    @State private var previewExamples = false
+    @State private var examples = ExampleData.observations()
     @FocusState private var editingIntention: Bool
 
     private struct RecommendationKey: Equatable {
         let context: FocusContext
         let revision: Int
+        let preview: Bool
+    }
+
+    /// The history and policy behind the current suggestion. The explanation sheet uses the same pair,
+    /// so every number it shows comes from the model that made the suggestion.
+    private var modelHistory: [FocusObservation] {
+        previewExamples ? examples : store.record.personalization ? store.record.observations : []
+    }
+    private var modelPolicy: FocusPolicy { previewExamples ? .linear : store.policy }
+    private var stillLearning: Bool {
+        store.record.observations.filter(\.canLearn).count < AdaptiveFocus.coldStart
     }
 
     var body: some View {
@@ -67,17 +80,32 @@ private struct AdaptiveFocusContent: View {
                 .focused($editingIntention).submitLabel(.done)
                 .onSubmit { editingIntention = false }
             FocusContextControls(settings: $settings)
+            if stillLearning || previewExamples {
+                Toggle(isOn: $previewExamples) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Preview with example sessions")
+                        Text("See how Pause explains itself once it has learned. Uses labelled example data; nothing is saved.")
+                            .font(.footnote).foregroundStyle(PauseTheme.muted)
+                    }
+                }
+                .tint(PauseTheme.orange).frame(minHeight: 44)
+                .accessibilityIdentifier("study.examplePreview")
+            }
             if let choice = result {
                 EditorialCard(color: PauseTheme.sage) {
                     VStack(alignment: .leading, spacing: 10) {
+                        if previewExamples {
+                            Label("Example sessions, not yours", systemImage: "flask")
+                                .font(.subheadline.bold()).accessibilityIdentifier("study.exampleBadge")
+                        }
                         Text("\(selected ?? choice.minutes) minutes").font(.title.bold()).accessibilityIdentifier("study.duration")
                         Text("Allow \(settings.breakMinutes) min for a break afterward.")
                         Text("\(choice.policy.rawValue) · \(choice.evidence) supporting observations")
                             .font(.subheadline)
-                        if choice.policy == .rules {
+                        if choice.policy == .rules && !previewExamples {
                             Text("Personal learning starts after \(AdaptiveFocus.coldStart) eligible reflections.").font(.footnote)
                         }
-                        Button("Why this recommendation?") { explanation = choice }.frame(minHeight: 44)
+                        Button("Why this recommendation?") { explanation = choice }.frame(minHeight: 44).accessibilityIdentifier("study.why")
                         Divider().overlay(PauseTheme.forest.opacity(0.2))
                         Text("Prefer a different length? Your choice wins, and changing it is never a failure.").font(.footnote)
                         Picker("Choose my own length", selection: $selected) {
@@ -98,9 +126,13 @@ private struct AdaptiveFocusContent: View {
                 } else if store.record.optionalPrompts && promptCount == 0 {
                     Button("Check for an optional suggestion") { offerPrompt() }.buttonStyle(SoftButtonStyle())
                 }
+                if previewExamples {
+                    Text("Turn off the example preview to start a session of your own.").font(.footnote)
+                        .foregroundStyle(PauseTheme.muted)
+                }
                 Button("Start focus") { start(choice) }
                     .buttonStyle(PrimaryButtonStyle())
-                    .disabled(intention.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || starting)
+                    .disabled(intention.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || starting || previewExamples)
                     .accessibilityIdentifier("study.start")
             } else if settings.actions.isEmpty {
                 Text("A suggested block needs at least 10 minutes plus a break.")
@@ -129,10 +161,11 @@ private struct AdaptiveFocusContent: View {
             settings.weekday = Calendar.current.component(.weekday, from: .now)
         }
         .onChange(of: settings) { _, _ in selected = nil }
-        .task(id: RecommendationKey(context: settings, revision: store.revision)) {
+        .onChange(of: previewExamples) { _, _ in selected = nil }
+        .task(id: RecommendationKey(context: settings, revision: store.revision, preview: previewExamples)) {
             let input = settings
-            let observations = store.record.personalization ? store.record.observations : []
-            let policy = store.policy
+            let observations = modelHistory
+            let policy = modelPolicy
             result = nil
             let decision = await Task.detached(priority: .userInitiated) {
                 AdaptiveFocus.recommend(input, history: observations, policy: policy)
@@ -142,8 +175,7 @@ private struct AdaptiveFocusContent: View {
         }
         .sheet(isPresented: Binding(get: { explanation != nil }, set: { if !$0 { explanation = nil } })) {
             if let explanation {
-                FocusExplanation(decision: explanation, context: settings,
-                                 history: store.record.personalization ? store.record.observations : [], policy: store.policy)
+                FocusExplanation(decision: explanation, context: settings, history: modelHistory, policy: modelPolicy)
             }
         }
     }
@@ -166,7 +198,7 @@ private struct AdaptiveFocusContent: View {
     }
 
     private func start(_ choice: FocusDecision) {
-        guard settings.actions.contains(choice.minutes) else { return }
+        guard !previewExamples, settings.actions.contains(choice.minutes) else { return }
         editingIntention = false
         let now = Date.now
         let minutes = selected.flatMap { choice.alternatives.contains($0) ? $0 : nil } ?? choice.minutes

@@ -16,6 +16,7 @@ For each material AI-assisted change, record:
 | 2026-12-08 | P0.1 park social, accounts, Supabase and achievements behind `PAUSE_SOCIAL` | Claude Code (Claude Opus 5.5) |  | Flag added, network-guard tests added; see DECISIONS.md |
 | 2026-12-08 | P0.3 extract the `PauseCore` Swift package (focus model, reflection lexicon, scheduler) | Claude Code (Claude Opus 5.5) |  | Package and Linux CI job added; see DECISIONS.md |
 | 2026-12-08 | Competition sprint: one mission on Today, model-computed explanations, promises screen with a live request count, what-helped card, demo script | Claude Code (Claude Opus 5.5) |  | Core, unit and walkthrough UI tests added; see DECISIONS.md |
+| 2026-12-08 | Demo polish: example preview on the coach, Dynamic Type and accessibility fixes, one-page pitch | Claude Code (Claude Opus 5.5) |  | Walkthrough and largest-text UI tests pass; see DECISIONS.md |
 
 Do not claim that the student independently wrote code that was primarily produced by a mentor or AI system.
 

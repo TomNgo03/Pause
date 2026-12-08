@@ -66,7 +66,13 @@ struct PauseSectionHeader: View {
                 if let subtitle { Text(subtitle).font(.caption).foregroundStyle(PauseTheme.muted) }
             }
             Spacer()
-            if let action { Button(action: action) { Image(systemName: "plus").frame(width: 36, height: 36).background(PauseTheme.sage, in: Circle()) } }
+            if let action {
+                Button(action: action) {
+                    Image(systemName: "plus").frame(width: 36, height: 36).background(PauseTheme.sage, in: Circle())
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel("Add to \(title)")
+            }
         }
     }
 }
@@ -96,5 +102,29 @@ struct SoftButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 13)
             .foregroundStyle(PauseTheme.forest).background(PauseTheme.sage.opacity(configuration.isPressed ? 0.8 : 1), in: Capsule())
+    }
+}
+
+/// A serif font that grows and shrinks with the reader's text size (Dynamic Type).
+/// Growth stops at 1.5× so large headings wrap between words, not inside them.
+private struct ScaledSerif: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+    private let baseSize: CGFloat
+    private let weight: Font.Weight
+
+    init(size: CGFloat, weight: Font.Weight, relativeTo style: Font.TextStyle) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+        baseSize = size
+        self.weight = weight
+    }
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: min(size, baseSize * 1.5), weight: weight, design: .serif))
+    }
+}
+
+extension View {
+    func serifFont(_ size: CGFloat, weight: Font.Weight = .bold, relativeTo style: Font.TextStyle = .title) -> some View {
+        modifier(ScaledSerif(size: size, weight: weight, relativeTo: style))
     }
 }

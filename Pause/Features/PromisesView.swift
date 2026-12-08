@@ -10,7 +10,7 @@ struct PromisesView: View {
             EditorialCard(color: PauseTheme.forest) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("LIVE PRIVACY CHECK").font(.caption.bold()).tracking(1.4).foregroundStyle(PauseTheme.sage)
-                    Text("\(requests)").font(.system(size: 56, weight: .bold, design: .serif)).monospacedDigit()
+                    Text("\(requests)").serifFont(56).monospacedDigit()
                         .accessibilityIdentifier("promises.requestCount")
                     Text(requests == 1 ? "web request made by Pause since it opened" : "web requests made by Pause since it opened")
                         .font(.headline)
