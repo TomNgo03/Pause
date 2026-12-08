@@ -17,6 +17,8 @@ targets:
       - path: Pause
         excludes:
           - Resources/Pause.entitlements
+      - path: research/results/summary.json
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tungngo.pauseapp
@@ -25,7 +27,10 @@ targets:
   PauseTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [PauseTests]
+    sources:
+      - PauseTests
+      - path: research/policy_fixture.json
+        buildPhase: resources
     dependencies:
       - target: Pause
     settings:
@@ -45,6 +50,12 @@ schemes:
     build:
       targets:
         Pause: all
+        PauseTests: [test]
+        PauseUITests: [test]
+    test:
+      targets:
+        - PauseTests
+        - PauseUITests
   PauseDemo:
     build:
       targets:

@@ -1,13 +1,13 @@
 import SwiftUI
 
 enum PauseTheme {
-    static let cream = Color(red: 0.973, green: 0.965, blue: 0.925)
-    static let paper = Color(red: 0.995, green: 0.99, blue: 0.965)
-    static let ink = Color(red: 0.035, green: 0.067, blue: 0.047)
+    static let cream = adaptive(light: (0.973, 0.965, 0.925), dark: (0.07, 0.11, 0.09))
+    static let paper = adaptive(light: (0.995, 0.99, 0.965), dark: (0.12, 0.17, 0.14))
+    static let ink = adaptive(light: (0.035, 0.067, 0.047), dark: (0.95, 0.96, 0.92))
     static let forest = Color(red: 0.12, green: 0.23, blue: 0.16)
     static let sage = Color(red: 0.78, green: 0.82, blue: 0.72)
-    static let muted = Color(red: 0.32, green: 0.37, blue: 0.33)
-    static let orange = Color(red: 0.75, green: 0.29, blue: 0.12)
+    static let muted = adaptive(light: (0.32, 0.37, 0.33), dark: (0.68, 0.75, 0.70))
+    static let orange = adaptive(light: (0.75, 0.29, 0.12), dark: (1, 0.64, 0.45))
     static let coral = Color(red: 0.88, green: 0.42, blue: 0.23)
     static let indigo = Color(red: 0.18, green: 0.14, blue: 0.48)
     static let violet = Color(red: 0.42, green: 0.30, blue: 0.72)
@@ -18,6 +18,13 @@ enum PauseTheme {
     static let elevated = Color.white.opacity(0.72)
     static let heroGradient = LinearGradient(colors: [orange, coral], startPoint: .topLeading, endPoint: .bottomTrailing)
     static let socialGradient = LinearGradient(colors: [forest, sage], startPoint: .topLeading, endPoint: .bottomTrailing)
+
+    private static func adaptive(light: (CGFloat, CGFloat, CGFloat), dark: (CGFloat, CGFloat, CGFloat)) -> Color {
+        Color(uiColor: UIColor { traits in
+            let (r, g, b) = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: r, green: g, blue: b, alpha: 1)
+        })
+    }
 }
 
 struct PauseBackground: View {
@@ -76,17 +83,18 @@ struct MetricPill: View {
 }
 
 struct PrimaryButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.headline).frame(maxWidth: .infinity).padding(.vertical, 16)
-            .foregroundStyle(.white).background(PauseTheme.orange, in: Capsule())
-            .opacity(configuration.isPressed ? 0.78 : 1).scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
+            .foregroundStyle(.white).background(Color(red: 0.67, green: 0.23, blue: 0.09), in: Capsule())
+            .opacity(configuration.isPressed ? 0.78 : 1).scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
     }
 }
 
 struct SoftButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 13)
-            .foregroundStyle(PauseTheme.ink).background(PauseTheme.sage.opacity(configuration.isPressed ? 0.6 : 1), in: Capsule())
+            .foregroundStyle(PauseTheme.forest).background(PauseTheme.sage.opacity(configuration.isPressed ? 0.8 : 1), in: Capsule())
     }
 }

@@ -9,7 +9,7 @@ struct RootView: View {
             else { appContent }
         }
         .tint(PauseTheme.orange)
-        .preferredColorScheme(.light)
+        .preferredColorScheme(usesStudyAppearance ? nil : .light)
         .alert("Pause needs attention", isPresented: $model.showingError) {
             Button("OK", role: .cancel) {}
         } message: { Text(model.errorMessage) }
@@ -31,6 +31,10 @@ struct RootView: View {
                     case .reflection: ReflectionView()
                     case .dashboard: DashboardView()
                     case .settings: SettingsView()
+                    case .adaptiveFocus: AdaptiveFocusView()
+                    case .focusLab: FocusLaboratoryView()
+                    case .studyPlanner: StudyPlannerView()
+                    case .focusPrivacy: FocusPrivacyView()
                     }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -40,6 +44,11 @@ struct RootView: View {
 
     private var showsTabBar: Bool {
         [.home, .routines, .guides, .insights, .profile].contains(model.route)
+    }
+
+    private var usesStudyAppearance: Bool {
+        [.adaptiveFocus, .focusLab, .studyPlanner, .focusPrivacy].contains(model.route)
+            || ([.active, .reflection].contains(model.route) && model.activeSession?.focusDecision != nil)
     }
 }
 

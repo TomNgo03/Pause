@@ -21,6 +21,34 @@
                ReferencedContainer = "container:Pause.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "7565C453F7C8134D2ADBFF76"
+               BuildableName = "PauseTests.xctest"
+               BlueprintName = "PauseTests"
+               ReferencedContainer = "container:Pause.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "B903EF3E27DAD50592376DD9"
+               BuildableName = "PauseUITests.xctest"
+               BlueprintName = "PauseUITests"
+               ReferencedContainer = "container:Pause.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -39,7 +67,31 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "7565C453F7C8134D2ADBFF76"
+               BuildableName = "PauseTests.xctest"
+               BlueprintName = "PauseTests"
+               ReferencedContainer = "container:Pause.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "B903EF3E27DAD50592376DD9"
+               BuildableName = "PauseUITests.xctest"
+               BlueprintName = "PauseUITests"
+               ReferencedContainer = "container:Pause.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
+      <CommandLineArguments>
+      </CommandLineArguments>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"

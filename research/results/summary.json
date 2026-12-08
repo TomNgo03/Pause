@@ -1,0 +1,150 @@
+{
+  "source": "synthetic only",
+  "smoke": false,
+  "python": "3.13.7",
+  "numpy": "2.2.6",
+  "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "seed_values": [
+    1900,
+    1901,
+    1902,
+    1903,
+    1904,
+    1905,
+    1906,
+    1907,
+    1908,
+    1909,
+    1910,
+    1911,
+    1912,
+    1913,
+    1914,
+    1915,
+    1916,
+    1917,
+    1918,
+    1919,
+    1920,
+    1921,
+    1922,
+    1923,
+    1924,
+    1925,
+    1926,
+    1927,
+    1928,
+    1929
+  ],
+  "config": {
+    "seed_start": 1900,
+    "seeds": 30,
+    "horizons": [
+      40,
+      120
+    ],
+    "missing_feedback": [
+      0.1,
+      0.4
+    ],
+    "max_delay": 4,
+    "profiles": [
+      "short",
+      "long",
+      "morning",
+      "afternoon",
+      "variable",
+      "sparse",
+      "changing"
+    ],
+    "alpha": 0.65,
+    "discount": 0.98
+  },
+  "policies": {
+    "fixed": {
+      "average_reward": {
+        "mean": 0.5519444444444445,
+        "lower_95": 0.54466907550613,
+        "upper_95": 0.559219813382759
+      },
+      "pseudo_regret": 17.05533950059444,
+      "median_us": 0.458,
+      "p95_us_across_runs": 0.5440499999999999,
+      "max_state_array_bytes": 20176,
+      "violations": 0,
+      "paired_delta_vs_fixed": {
+        "mean": 0.0,
+        "lower_95": 0.0,
+        "upper_95": 0.0
+      }
+    },
+    "rules": {
+      "average_reward": {
+        "mean": 0.5589226190476191,
+        "lower_95": 0.5515483002964786,
+        "upper_95": 0.5662969377987596
+      },
+      "pseudo_regret": 16.213688382059903,
+      "median_us": 2.3125,
+      "p95_us_across_runs": 3.751025,
+      "max_state_array_bytes": 20176,
+      "violations": 0,
+      "paired_delta_vs_fixed": {
+        "mean": 0.006978174603174606,
+        "lower_95": 0.004602170818076001,
+        "upper_95": 0.00935417838827321
+      }
+    },
+    "epsilon": {
+      "average_reward": {
+        "mean": 0.5119871031746032,
+        "lower_95": 0.5009874606017258,
+        "upper_95": 0.5229867457474805
+      },
+      "pseudo_regret": 21.909514341269862,
+      "median_us": 1.83375,
+      "p95_us_across_runs": 3.0020499999999997,
+      "max_state_array_bytes": 20176,
+      "violations": 0,
+      "paired_delta_vs_fixed": {
+        "mean": -0.03995734126984127,
+        "lower_95": -0.047913959803710285,
+        "upper_95": -0.03200072273597225
+      }
+    },
+    "ucb": {
+      "average_reward": {
+        "mean": 0.543779761904762,
+        "lower_95": 0.5360131913632852,
+        "upper_95": 0.5515463324462387
+      },
+      "pseudo_regret": 18.132128325325958,
+      "median_us": 2.354,
+      "p95_us_across_runs": 3.583,
+      "max_state_array_bytes": 20176,
+      "violations": 0,
+      "paired_delta_vs_fixed": {
+        "mean": -0.008164682539682536,
+        "lower_95": -0.010769744181551986,
+        "upper_95": -0.005559620897813086
+      }
+    },
+    "linear": {
+      "average_reward": {
+        "mean": 0.5657192460317461,
+        "lower_95": 0.5582809302599918,
+        "upper_95": 0.5731575618035003
+      },
+      "pseudo_regret": 15.31675920478113,
+      "median_us": 27.0415,
+      "p95_us_across_runs": 41.04255,
+      "max_state_array_bytes": 20176,
+      "violations": 0,
+      "paired_delta_vs_fixed": {
+        "mean": 0.013774801587301587,
+        "lower_95": 0.01070045816189523,
+        "upper_95": 0.016849145012707945
+      }
+    }
+  }
+}

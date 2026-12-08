@@ -24,6 +24,7 @@ struct SettingsView: View {
                 Text("Notifications use supportive language and always leave the decision with you.").font(.footnote).foregroundStyle(PauseTheme.muted)
             }
             Section("Privacy") {
+                Button("Focus privacy and research") { model.route = .focusPrivacy }
                 Text("Your name, routines, checks, and personal guides stay on this device. Pause does not collect contacts, location, diagnoses, or medical records.")
                 Label("Pause is a memory aid, not medical advice.", systemImage: "checkmark.shield")
             }
@@ -33,5 +34,15 @@ struct SettingsView: View {
         .confirmationDialog("Permanently delete all Pause data?", isPresented: $showingDelete) { Button("Delete all data", role: .destructive) { deleteAll() }; Button("Cancel", role: .cancel) {} }
     }
 
-    private func deleteAll() { sessions.forEach(context.delete); try? context.save(); model.care.reset(); Task { await model.clearPrivateState() } }
+    private func deleteAll() {
+        sessions.forEach(context.delete)
+        do { try context.save() }
+        catch {
+            context.rollback()
+            model.presentError("The local session records could not be deleted.")
+            return
+        }
+        model.care.reset()
+        Task { await model.clearPrivateState() }
+    }
 }

@@ -13,6 +13,14 @@ struct HomeView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 24) {
                     header
+                    EditorialCard {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Study with Pause").font(.title2.bold())
+                            Text("Choose a focus block that fits the time and energy you have.").foregroundStyle(PauseTheme.muted)
+                            Button { model.route = .adaptiveFocus } label: { Label("Plan a focus session", systemImage: "timer") }
+                                .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("study.open")
+                        }
+                    }
                     thought
                     if let next = due.first { nextCheck(next) } else { allDone }
                     HStack(spacing: 12) {

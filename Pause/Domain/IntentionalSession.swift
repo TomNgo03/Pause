@@ -42,6 +42,15 @@ struct SessionDraft: Codable, Equatable {
     var energy: EnergyLevel = .steady
     var expectedDistraction: SessionDistraction = .none
     var successStatement = ""
+    var focusDecision: FocusDecision?
+    var focusHour: Int?
+    var focusChosenMinutes: Int?
+    var researchEnrollmentID: UUID?
+    var focusPromptResponse: Bool?
+    var focusPromptCount: Int?
+    var focusLearningEnabled: Bool?
+    var timerPausedAt: Date?
+    var accumulatedPauseSeconds: Double?
 
     var plannedMinutes: Int {
         max(1, Int(plannedEnd.timeIntervalSince(plannedStart) / 60))

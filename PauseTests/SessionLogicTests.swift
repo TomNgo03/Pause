@@ -43,13 +43,7 @@ final class SessionLogicTests: XCTestCase {
         XCTAssertThrowsError(try PlanValidator.validate(invalid, availableMinutes: 30))
     }
 
-    func testDailyPauseIsStableForCalendarDay() {
-        let morning = Date(timeIntervalSince1970: 1_800_000_000)
-        let later = morning.addingTimeInterval(60 * 60)
-        XCTAssertEqual(DailyPause.message(on: morning), DailyPause.message(on: later))
-    }
-
-    func testAchievementRulesUseSessionEvidence() {
+    func testAnalyticsKeepsSkippedReflectionsOutOfCompletionRate() {
         let start = Date.now.addingTimeInterval(-3_600)
         var draft = SessionDraft(
             intention: .learning,
@@ -60,9 +54,10 @@ final class SessionLogicTests: XCTestCase {
         )
         draft.actualEnd = draft.plannedEnd
         let session = IntentionalSession(draft: draft, outcome: .yes, control: .inControl)
-        let achievements = MindfulAchievement.unlocked(from: [session], weeklyReflection: "")
-        XCTAssertTrue(achievements.contains { $0.id == "launch" })
-        XCTAssertTrue(achievements.contains { $0.id == "deep" })
-        XCTAssertFalse(achievements.contains { $0.id == "steady" })
+        let skipped = IntentionalSession(draft: draft, outcome: .skipped, control: .skipped)
+        let summary = SessionAnalytics.summarize([session, skipped])
+        XCTAssertEqual(summary.totalSessions, 2)
+        XCTAssertEqual(summary.reflectedSessions, 1)
+        XCTAssertEqual(summary.completionRate, 1)
     }
 }

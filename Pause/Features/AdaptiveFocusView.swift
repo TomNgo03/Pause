@@ -1,0 +1,479 @@
+import Charts
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct StudyPage<Content: View>: View {
+    @EnvironmentObject private var model: AppModel
+    let title: String
+    var back: AppModel.Route = .adaptiveFocus
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Button { model.route = back } label: {
+                    Label("Back", systemImage: "chevron.left").frame(minHeight: 44)
+                }
+                Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                content
+            }
+            .padding(22).frame(maxWidth: 700).frame(maxWidth: .infinity)
+        }
+        .background(PauseBackground())
+        .foregroundStyle(PauseTheme.ink)
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+struct AdaptiveFocusView: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        AdaptiveFocusContent(store: model.focusStudy)
+    }
+}
+
+private struct AdaptiveFocusContent: View {
+    @EnvironmentObject private var model: AppModel
+    @ObservedObject var store: FocusStudyStore
+    @State private var settings = FocusContext()
+    @State private var intention = ""
+    @State private var selected: Int?
+    @State private var explanation: FocusDecision?
+    @State private var activePrompt: StudyIntervention = .none
+    @State private var promptResponse: Bool?
+    @State private var promptCount = 0
+    @State private var starting = false
+    @State private var result: FocusDecision?
+    @FocusState private var editingIntention: Bool
+
+    private struct RecommendationKey: Equatable {
+        let context: FocusContext
+        let revision: Int
+    }
+
+    var body: some View {
+        StudyPage(title: "Your next focus block", back: .home) {
+            TextField("What do you want to finish?", text: $intention)
+                .textFieldStyle(.roundedBorder).accessibilityIdentifier("study.intention")
+                .focused($editingIntention).submitLabel(.done)
+                .onSubmit { editingIntention = false }
+            FocusContextControls(settings: $settings)
+            if let choice = result {
+                EditorialCard(color: PauseTheme.sage) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("\(selected ?? choice.minutes) minutes").font(.title.bold()).accessibilityIdentifier("study.duration")
+                        Text("Allow \(settings.breakMinutes) min for a break afterward.")
+                        Text("\(choice.policy.rawValue) · \(choice.evidence) supporting observations")
+                            .font(.subheadline)
+                        if choice.policy == .rules {
+                            Text("Personal learning starts after \(AdaptiveFocus.coldStart) eligible reflections.").font(.footnote)
+                        }
+                        Button("Why this recommendation?") { explanation = choice }.frame(minHeight: 44)
+                        Picker("Duration", selection: $selected) {
+                            Text("Recommended · \(choice.minutes) min").tag(nil as Int?)
+                            ForEach(choice.alternatives, id: \.self) { Text("\($0) minutes").tag(Optional($0)) }
+                        }
+                    }.foregroundStyle(PauseTheme.forest).tint(PauseTheme.forest)
+                }
+                if let message = activePrompt.message {
+                    EditorialCard {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(message)
+                            Button("Helpful") { recordPrompt(true) }.frame(minHeight: 44)
+                            Button("Dismiss suggestion") { recordPrompt(false) }.frame(minHeight: 44)
+                        }
+                    }
+                } else if store.record.optionalPrompts && promptCount == 0 {
+                    Button("Check for an optional suggestion") { offerPrompt() }.buttonStyle(SoftButtonStyle())
+                }
+                Button("Start focus") { start(choice) }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(intention.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || starting)
+                    .accessibilityIdentifier("study.start")
+            } else if settings.actions.isEmpty {
+                Text("A suggested block needs at least 10 minutes plus a break.")
+            } else {
+                ProgressView("Finding a focus block")
+            }
+            if let task = store.record.tasks.filter({ $0.remaining > 0 }).min(by: { $0.deadline < $1.deadline }) {
+                Button { intention = task.title } label: { Label("Use upcoming task: \(task.title)", systemImage: "list.bullet") }
+                    .frame(minHeight: 44)
+            }
+            if let message = store.message { Text(message).foregroundStyle(PauseTheme.muted) }
+            Button("Open conventional timer") { model.route = .plan }.buttonStyle(SoftButtonStyle())
+            Button("Focus Laboratory") { model.route = .focusLab }.buttonStyle(SoftButtonStyle())
+            Button("Smart Planner") { model.route = .studyPlanner }.buttonStyle(SoftButtonStyle())
+            Button("Open planning Coach") { model.route = .aiPlanner }.buttonStyle(SoftButtonStyle())
+            Button("Privacy and research") { model.route = .focusPrivacy }.buttonStyle(SoftButtonStyle())
+        }
+        .onAppear {
+            settings.hour = Calendar.current.component(.hour, from: .now)
+            settings.weekday = Calendar.current.component(.weekday, from: .now)
+        }
+        .onChange(of: settings) { _, _ in selected = nil }
+        .task(id: RecommendationKey(context: settings, revision: store.revision)) {
+            let input = settings
+            let observations = store.record.personalization ? store.record.observations : []
+            let policy = store.policy
+            result = nil
+            let decision = await Task.detached(priority: .userInitiated) {
+                AdaptiveFocus.recommend(input, history: observations, policy: policy)
+            }.value
+            guard !Task.isCancelled else { return }
+            result = decision
+        }
+        .sheet(isPresented: Binding(get: { explanation != nil }, set: { if !$0 { explanation = nil } })) {
+            if let explanation { FocusExplanation(decision: explanation, context: settings) }
+        }
+    }
+
+    private func offerPrompt() {
+        let now = Date.now
+        let declined = store.record.declined.map { now.timeIntervalSince($0) < 86400 } ?? false
+        activePrompt = InterventionPolicy.suggest(context: settings, enabled: store.record.optionalPrompts,
+                                                   now: now, shown: store.record.shown, recentlyDeclined: declined)
+        if activePrompt != .none {
+            store.edit { $0.shown = Array(($0.shown + [now]).suffix(10)) }
+            promptCount = 1
+        }
+    }
+
+    private func recordPrompt(_ helpful: Bool) {
+        promptResponse = helpful
+        activePrompt = .none
+        if !helpful { store.edit { $0.declined = .now } }
+    }
+
+    private func start(_ choice: FocusDecision) {
+        guard settings.actions.contains(choice.minutes) else { return }
+        editingIntention = false
+        let now = Date.now
+        let minutes = selected.flatMap { choice.alternatives.contains($0) ? $0 : nil } ?? choice.minutes
+        let draft = SessionDraft(intention: .learning, plannedStart: now,
+                                 plannedEnd: now.addingTimeInterval(Double(minutes * 60)),
+                                 task: String(intention.trimmingCharacters(in: .whitespacesAndNewlines).prefix(250)),
+                                 energy: [.low, .steady, .high][settings.energy - 1],
+                                 focusDecision: choice, focusHour: settings.hour, focusChosenMinutes: minutes,
+                                 researchEnrollmentID: store.record.enrollment?.participant,
+                                 focusPromptResponse: promptResponse, focusPromptCount: promptCount,
+                                 focusLearningEnabled: store.record.personalization)
+        starting = true
+        Task { await model.start(draft); starting = false }
+    }
+}
+
+struct FocusContextControls: View {
+    @Binding var settings: FocusContext
+    var body: some View {
+        EditorialCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Stepper("Available time: \(settings.minutes) min", value: $settings.minutes, in: 5...120, step: 5)
+                Picker("Energy", selection: $settings.energy) {
+                    Text("Low").tag(1); Text("Steady").tag(2); Text("High").tag(3)
+                }.frame(minHeight: 44)
+                Picker("Difficulty", selection: $settings.difficulty) {
+                    Text("Light").tag(1); Text("Moderate").tag(2); Text("Challenging").tag(3)
+                }.frame(minHeight: 44)
+                Picker("Task category", selection: $settings.category) {
+                    ForEach(FocusCategory.allCases) { Text($0.rawValue).tag($0) }
+                }.frame(minHeight: 44)
+            }
+        }
+    }
+}
+
+private struct FocusExplanation: View {
+    @Environment(\.dismiss) private var dismiss
+    let decision: FocusDecision
+    let context: FocusContext
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Decision") {
+                    Text("\(decision.minutes) minutes · \(decision.policy.rawValue) v\(decision.version)")
+                    Text(decision.reason)
+                    Text("Available time: \(context.minutes) min, including \(context.breakMinutes) min for a break.")
+                    Text("Supporting observations: \(decision.evidence)")
+                    Text("Alternatives: " + (decision.alternatives.isEmpty ? "None fit this time window." : decision.alternatives.map { "\($0) min" }.joined(separator: ", ")))
+                }
+                if let uncertainty = decision.uncertainty {
+                    Section("What influenced the estimate") {
+                        Text("Model uncertainty: \(uncertainty, format: .number.precision(.fractionLength(2)))")
+                        ForEach(decision.contributions.indices.sorted(by: {
+                            abs(decision.contributions[$0]) > abs(decision.contributions[$1])
+                        }).prefix(4), id: \.self) { index in
+                            LabeledContent(BehavioralFeatureEngine.labels[index],
+                                           value: decision.contributions[index].formatted(.number.precision(.fractionLength(3))))
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Why this block?")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+}
+
+struct FocusLaboratoryView: View {
+    @EnvironmentObject private var model: AppModel
+    var body: some View { FocusLaboratoryContent(store: model.focusStudy) }
+}
+
+private struct FocusLaboratoryContent: View {
+    @ObservedObject var store: FocusStudyStore
+    @State private var hypothetical = FocusContext()
+    @State private var simulation = false
+    @State private var decision: FocusDecision?
+    @State private var step = 0
+
+    private var history: [FocusObservation] { simulation ? synthetic : store.record.observations }
+
+    var body: some View {
+        StudyPage(title: "Focus Laboratory") {
+            Toggle("Simulation / Demonstration Data", isOn: $simulation).accessibilityIdentifier("lab.demo")
+            if simulation {
+                Text("Simulation / Demonstration Data").font(.headline)
+                Button("Advance simulated sessions (\(step)/24)") { step = min(24, step + 4) }
+                    .buttonStyle(PrimaryButtonStyle()).disabled(step == 24)
+                Button("Reset simulation") { step = 0 }.buttonStyle(SoftButtonStyle())
+                SyntheticPolicyComparison()
+            }
+            Text("\(history.count) observations · \(history.filter(\.canLearn).count) eligible for learning")
+            if history.count < 3 { Text("Patterns appear after enough observations have been recorded.") }
+            else {
+                if let profile = focusProfile {
+                    EditorialCard {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Personal focus profile").font(.headline)
+                            ForEach(profile, id: \.self) { Text($0).font(.subheadline) }
+                            Text("A summary of answered sessions. Patterns can change with your schedule or task.").font(.footnote)
+                        }
+                    }
+                }
+                rates("Intention completion by duration", groups: Dictionary(grouping: history) { "\($0.decision.minutes) min" })
+                rates("Intention completion by time", groups: Dictionary(grouping: history) { $0.hour < 12 ? "Morning" : $0.hour < 18 ? "Afternoon" : "Evening" })
+                rates("Observed outcomes by policy", groups: Dictionary(grouping: history) { $0.decision.policy.rawValue })
+                let prompts = history.compactMap(\.interventionHelpful)
+                if prompts.count >= 3 { Text("Suggestions marked helpful: \(prompts.filter { $0 }.count) of \(prompts.count) responses") }
+                let overrides = history.filter { !$0.followed }.count
+                Text("Recommendation kept unchanged in \(history.count - overrides) of \(history.count) recorded sessions.")
+                let recentThemes = history.filter { Date.now.timeIntervalSince($0.end) < 7 * 86400 }.flatMap(\.themes)
+                if let recurring = Dictionary(grouping: recentThemes, by: { $0 }).sorted(by: { $0.value.count > $1.value.count }).first,
+                   recurring.value.count >= 3 {
+                    Text("This week, your reflections tagged “\(recurring.key.rawValue)” \(recurring.value.count) times.")
+                    if recurring.key == .unclear { Text("You could define a smaller outcome before the next block.") }
+                }
+                DisclosureGroup("Explore the supporting sessions") {
+                    ForEach(Array(history.suffix(20).reversed())) { observation in
+                        Text("\(observation.decision.minutes) min suggested · \(observation.actual) min elapsed · \(observation.decision.policy.rawValue)")
+                            .font(.subheadline)
+                    }
+                }
+            }
+            Text("Explore a recommendation").font(.title2.bold())
+            Text("Changing these hypothetical inputs leaves your learning history intact.")
+            FocusContextControls(settings: $hypothetical)
+            Stepper("Time of day: \(hypothetical.hour):00", value: $hypothetical.hour, in: 0...23)
+            if let choice = AdaptiveFocus.recommend(hypothetical, history: history, policy: .linear) {
+                Text("\(choice.minutes) min · \(choice.policy.rawValue)").font(.headline)
+                Button("Inspect model evidence") { decision = choice }.frame(minHeight: 44)
+            }
+        }
+        .sheet(isPresented: Binding(get: { decision != nil }, set: { if !$0 { decision = nil } })) {
+            if let decision { FocusExplanation(decision: decision, context: hypothetical) }
+        }
+    }
+
+    private func rates(_ title: String, groups: [String: [FocusObservation]]) -> some View {
+        let values = groups.keys.sorted().compactMap { key -> FocusRate? in
+            let feedback = groups[key, default: []].compactMap(\.feedback.intention)
+            guard feedback.count >= 3 else { return nil }
+            return FocusRate(label: key, values: feedback)
+        }
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.headline)
+            if values.isEmpty { Text("Three answered reflections per group are needed.").font(.footnote) }
+            else {
+                Chart(values) { value in
+                    BarMark(x: .value("Group", value.label), y: .value("Full completion", value.rate))
+                    RuleMark(x: .value("Group", value.label), yStart: .value("Lower", value.low), yEnd: .value("Upper", value.high))
+                }.chartYScale(domain: 0...1).frame(height: 140)
+                ForEach(values) { row in
+                    Text("\(row.label): \(row.successes) of \(row.count) complete · 95% Wilson interval \(row.low.formatted(.percent.precision(.fractionLength(0))))–\(row.high.formatted(.percent.precision(.fractionLength(0))))").font(.footnote)
+                }
+            }
+        }
+    }
+
+    private var focusProfile: [String]? {
+        var lines: [String] = []
+        let completed = history.filter { $0.feedback.intention == 1 }.map(\.actual).sorted()
+        if completed.count >= 3 {
+            lines.append("Typical successful block: \(completed[completed.count / 2]) elapsed minutes (\(completed.count) answered sessions).")
+        }
+        let controls = history.suffix(15).compactMap(\.feedback.control)
+        if controls.count >= 3, let first = controls.first {
+            let recent = controls.dropFirst().reduce(first) { $0 * 0.8 + $1 * 0.2 }
+            lines.append("Recent weighted control: \(recent.formatted(.percent.precision(.fractionLength(0)))) of the response scale (\(controls.count) answers).")
+        }
+        let interruptions = history.compactMap(\.interruption).filter { $0 != SessionDistraction.none.rawValue }
+        if let mostCommon = Dictionary(grouping: interruptions, by: { $0 }).sorted(by: {
+            $0.value.count == $1.value.count ? $0.key < $1.key : $0.value.count > $1.value.count
+        }).first, mostCommon.value.count >= 3 {
+            lines.append("Most frequently reported interruption: \(mostCommon.key), mentioned in \(mostCommon.value.count) sessions.")
+        }
+        return lines.isEmpty ? nil : lines
+    }
+
+    private var synthetic: [FocusObservation] {
+        let anchor = Date(timeIntervalSince1970: 1_767_225_600)
+        var rows: [FocusObservation] = []
+        for index in 0..<step {
+            let end = anchor.addingTimeInterval(Double(index * 3600))
+            let hour = index.isMultiple(of: 2) ? 10 : 16
+            let context = FocusContext(minutes: 45, energy: hour == 10 ? 3 : 1, difficulty: 2, hour: hour)
+            guard let choice = AdaptiveFocus.recommend(context, history: rows, now: end) else { continue }
+            let outcome = abs(choice.minutes - (hour == 10 ? 35 : 15)) <= 5 ? 1.0 : 0.0
+            rows.append(FocusObservation(id: UUID(uuid: (0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,UInt8(index))),
+                                         end: end, decision: choice, actual: choice.minutes, followed: true, hour: hour,
+                                         feedback: FocusFeedback(intention: outcome), themes: [], interruption: nil, interventionHelpful: nil))
+        }
+        return rows
+    }
+}
+
+private struct SyntheticPolicyComparison: View {
+    private struct Benchmark: Decodable {
+        struct PolicyResult: Decodable {
+            struct Interval: Decodable { let mean: Double }
+            let averageReward: Interval
+        }
+        let policies: [String: PolicyResult]
+    }
+
+    private let benchmark: Benchmark? = {
+        guard let url = Bundle.main.url(forResource: "summary", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try? decoder.decode(Benchmark.self, from: data)
+    }()
+
+    var body: some View {
+        if let benchmark {
+            DisclosureGroup("Compare policies in the synthetic benchmark") {
+                ForEach(Array(zip(["fixed", "rules", "epsilon", "ucb", "linear"], FocusPolicy.allCases)), id: \.0) { key, policy in
+                    if let result = benchmark.policies[key] {
+                        LabeledContent(policy.rawValue, value: result.averageReward.mean.formatted(.number.precision(.fractionLength(3))))
+                            .padding(.vertical, 4)
+                    }
+                }
+                Text("Mean reward per synthetic decision on a 0–1 scale. See repository results for the experiment settings.").font(.footnote)
+            }
+        }
+    }
+}
+
+private struct FocusRate: Identifiable {
+    let label: String
+    let values: [Double]
+    var id: String { label }
+    var count: Int { values.count }
+    var successes: Int { values.filter { $0 == 1 }.count }
+    var rate: Double { Double(successes) / Double(count) }
+    var low: Double { max(0, center - margin) }
+    var high: Double { min(1, center + margin) }
+    private var denominator: Double { 1 + 3.8416 / Double(count) }
+    private var center: Double { (rate + 3.8416 / (2 * Double(count))) / denominator }
+    private var margin: Double {
+        let n = Double(count)
+        return 1.96 * sqrt(rate * (1 - rate) / n + 3.8416 / (4 * n * n)) / denominator
+    }
+}
+
+struct FocusPrivacyView: View {
+    @EnvironmentObject private var model: AppModel
+    var body: some View { FocusPrivacyContent(store: model.focusStudy) }
+}
+
+private struct FocusPrivacyContent: View {
+    @ObservedObject var store: FocusStudyStore
+    @State private var consent = false
+    @State private var confirmation: String?
+    @State private var export: ResearchDocument?
+    @State private var exporting = false
+    @State private var failure: String?
+    // Set only for a separately approved pilot build. The public app contains no enrollment authority.
+    private let enrollmentEnabled = Bundle.main.object(forInfoDictionaryKey: "PauseApprovedStudyEnrollment") as? Bool == true
+
+    var body: some View {
+        StudyPage(title: "Focus privacy") {
+            Text("Focus recommendations and reflection tags run on this device. Personal focus records and the learning history are stored separately from account and social data. Research exports contain a random ID and reduce dates to relative study days.")
+            Toggle("Personalized recommendations", isOn: Binding(get: { store.record.personalization }, set: { value in store.edit { $0.personalization = value } }))
+            Toggle("Optional in-app suggestions", isOn: Binding(get: { store.record.optionalPrompts }, set: { value in store.edit { $0.optionalPrompts = value } }))
+            Picker("Learning history retention", selection: Binding(get: { store.record.retentionDays }, set: { value in store.edit { $0.retentionDays = value } })) {
+                ForEach([30, 90, 365], id: \.self) { Text("\($0) days").tag($0) }
+            }
+            Text("\(store.record.observations.filter(\.canLearn).count) feedback records can inform recommendations.")
+            Button("Reset focus learning", role: .destructive) { confirmation = "Reset focus learning" }.frame(minHeight: 44)
+            Button("Delete learning, plans, and study events", role: .destructive) { confirmation = "Delete local study data" }.frame(minHeight: 44)
+            Text("Use Delete all local data in Settings to remove timer records and private reflection notes as well.").font(.footnote)
+            Divider()
+            Text("Research participation").font(.title2.bold())
+            if let enrollment = store.record.enrollment {
+                Text("Enrolled · \(enrollment.condition.rawValue) · \(store.record.events.count) events")
+                Button("Export research data") {
+                    do {
+                        if let data = try store.exportResearch() { export = ResearchDocument(data: data); exporting = true }
+                    } catch { failure = error.localizedDescription }
+                }.frame(minHeight: 44)
+                Button("Withdraw and delete local study events", role: .destructive) { confirmation = "Withdraw from research" }.frame(minHeight: 44)
+                Text("For copies you already shared, contact the study team to request removal.").font(.footnote)
+            } else {
+                Text(store.record.withdrawn ? "Withdrawn" : "Off by default")
+                if enrollmentEnabled { Button("Read research consent") { consent = true }.frame(minHeight: 44) }
+                else { Text("Enrollment opens in an approved pilot build.").font(.footnote) }
+            }
+            Text("Account and local data use separate stores. Local deletion does not remove previously shared exports or remote accounts.").font(.footnote)
+            if let message = store.message ?? failure { Text(message) }
+        }
+        .confirmationDialog(confirmation ?? "Confirm", isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } })) {
+            Button(confirmation ?? "Confirm", role: .destructive) {
+                switch confirmation {
+                case "Withdraw from research": store.withdraw()
+                case "Reset focus learning": store.edit { $0.observations = [] }
+                case "Delete local study data": store.delete()
+                default: break
+                }
+                confirmation = nil
+            }
+        }
+        .fileExporter(isPresented: $exporting, document: export, contentType: .json, defaultFilename: "Pause-research") {
+            if case .failure(let error) = $0 { failure = error.localizedDescription }
+            export = nil
+        }
+        .sheet(isPresented: $consent) {
+            NavigationStack {
+                List {
+                    Text("This voluntary pilot compares three focus recommendation policies. Pause stores study day, minutes, completion, optional answers, and interaction flags under a random identifier. Export is a separate action. You can withdraw and delete local events at any time. Follow the approved study information and obtain any required guardian permission before joining.")
+                    Button("I have the required approvals and consent to join") {
+                        store.edit { $0.enrollment = StudyEnrollment(); $0.withdrawn = false; $0.events = [] }
+                        consent = false
+                    }
+                    Button("Decline") { consent = false }
+                }.navigationTitle("Research consent")
+            }
+        }
+    }
+}
+
+private struct ResearchDocument: FileDocument {
+    static let readableContentTypes: [UTType] = [.json]
+    let data: Data
+    init(data: Data) { self.data = data }
+    init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
+}

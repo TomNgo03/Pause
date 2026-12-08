@@ -1,0 +1,11 @@
+{
+  "context": [1, 0.5],
+  "observations": [
+    {"features": [1, 0], "reward": 0.75},
+    {"features": [1, 1], "reward": 0.5}
+  ],
+  "discount": 1,
+  "expectedReward": 0.425,
+  "expectedUncertainty": 0.5916079783099616,
+  "expectedContributions": [0.4, 0.025]
+}

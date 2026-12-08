@@ -22,6 +22,11 @@ struct ActiveSessionView: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 18)
                 .padding(.bottom, 28)
+                .task(id: context.date) {
+                    if let end = model.activeSession?.plannedEnd, model.sessionPausedAt == nil, context.date >= end {
+                        await model.finishSession()
+                    }
+                }
             }
         }
         .foregroundStyle(PauseTheme.ink)
@@ -74,16 +79,17 @@ struct ActiveSessionView: View {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "scope").foregroundStyle(PauseTheme.orange).padding(.top, 2)
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("YOUR INTENTION").font(.caption.bold()).tracking(1.2).foregroundStyle(PauseTheme.muted)
+                        Text("YOUR INTENTION").font(.caption.bold()).tracking(1.2).foregroundStyle(PauseTheme.forest)
                         Text(sessionTitle).font(.title3.weight(.semibold)).multilineTextAlignment(.leading)
                         if showingIntention, let statement = model.activeSession?.successStatement, !statement.isEmpty {
-                            Text("Success means: \(statement)").font(.subheadline).foregroundStyle(PauseTheme.muted).padding(.top, 3)
+                            Text("Success means: \(statement)").font(.subheadline).foregroundStyle(PauseTheme.forest).padding(.top, 3)
                         }
                     }
                     Spacer()
                     Image(systemName: showingIntention ? "chevron.up" : "chevron.down").font(.caption.bold()).foregroundStyle(PauseTheme.muted)
                 }
                 .padding(18)
+                .foregroundStyle(PauseTheme.forest)
                 .background(PauseTheme.sage, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
             .buttonStyle(.plain)
@@ -122,8 +128,7 @@ struct ActiveSessionView: View {
 
     private func remaining(at date: Date) -> String {
         guard let end = model.activeSession?.plannedEnd else { return "00:00" }
-        let seconds = max(0, Int(end.timeIntervalSince(date)))
-        if seconds == 0, model.sessionPausedAt == nil { Task { await model.finishSession() } }
+        let seconds = max(0, Int(ceil(end.timeIntervalSince(date))))
         return String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
