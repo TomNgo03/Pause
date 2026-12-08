@@ -24,6 +24,7 @@
 		63B2A9F57CBF2081D9E1B81E /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3FEDEBD5224150E7531DBAA /* OnboardingView.swift */; };
 		6A19A0132CACFF92D42F6F9E /* ExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E8A78BD413EFCD898AA3ACF /* ExportService.swift */; };
 		6B3BDF41E20374C2E7DE066A /* SpaceAchievement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C943F0F181D83AE670B32AB /* SpaceAchievement.swift */; };
+		7889B1777EBA66F3FB418F4A /* ExampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8074E793AF50B5EB3AA6B9E /* ExampleData.swift */; };
 		7C3A523510C8785027EFCDCD /* GuidesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B353B96CB7AFDCEBCC42C9 /* GuidesView.swift */; };
 		82128C656E91EC57AFABE00E /* StudyScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79D94AB006191D5593A3D48F /* StudyScheduler.swift */; };
 		889CDFB369E0A49A36F930D4 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DE6340ADE5CE13C69B8027A /* HomeView.swift */; };
@@ -103,6 +104,7 @@
 		9DE6340ADE5CE13C69B8027A /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		A04D2E2B82E9D1C955CEE130 /* SocialStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialStore.swift; sourceTree = "<group>"; };
 		A45376F7534D271B4896E34D /* SessionLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionLogicTests.swift; sourceTree = "<group>"; };
+		A8074E793AF50B5EB3AA6B9E /* ExampleData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExampleData.swift; sourceTree = "<group>"; };
 		AD0885B375E90B8A99269B4A /* FocusStudyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusStudyStore.swift; sourceTree = "<group>"; };
 		B15F572E6634CC1E08C0F728 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		B33C8E0AE6D366249F481CE2 /* AIPlanningService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIPlanningService.swift; sourceTree = "<group>"; };
@@ -223,6 +225,7 @@
 				EDB4EF15A0BDD4B2F096343C /* AdaptiveFocus.swift */,
 				4B4E3147A350E3C3F963C495 /* AIPlan.swift */,
 				EFB5BF17791704B0B5E251E5 /* CareRoutine.swift */,
+				A8074E793AF50B5EB3AA6B9E /* ExampleData.swift */,
 				F8C27598330E889589D45E09 /* IntentionalSession.swift */,
 				9CF5308131B1A289497A248B /* SessionAnalytics.swift */,
 				E63D54E608D1112F813E4008 /* SocialModels.swift */,
@@ -420,6 +423,7 @@
 				91814759516561E866F71058 /* CareStore.swift in Sources */,
 				ACDF71A616E04E81C3A9D377 /* DashboardView.swift in Sources */,
 				99B38E04808C67FB7A084793 /* DemoStoryView.swift in Sources */,
+				7889B1777EBA66F3FB418F4A /* ExampleData.swift in Sources */,
 				6A19A0132CACFF92D42F6F9E /* ExportService.swift in Sources */,
 				228607C788677F8777F2AB79 /* FocusStudyStore.swift in Sources */,
 				7C3A523510C8785027EFCDCD /* GuidesView.swift in Sources */,

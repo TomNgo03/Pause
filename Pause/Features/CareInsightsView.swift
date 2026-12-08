@@ -3,8 +3,11 @@ import Charts
 
 struct CareInsightsView: View {
     @EnvironmentObject private var model: AppModel
-    private var activity: [PauseActivity] { model.care.activity }
-    private var responses: [RoutineResponse] { model.care.routines.flatMap(\.responses).sorted { $0.date < $1.date } }
+    @State private var examples = ExampleData.routineInsights()
+    private var personalResponses: [RoutineResponse] { model.care.routines.flatMap(\.responses).sorted { $0.date < $1.date } }
+    private var showingExamples: Bool { model.care.activity.isEmpty && personalResponses.isEmpty }
+    private var activity: [PauseActivity] { showingExamples ? examples.activity : model.care.activity }
+    private var responses: [RoutineResponse] { showingExamples ? examples.responses : personalResponses }
     private var completed: Int { activity.filter { $0.kind == .completed }.count }
     private var postponed: Int { activity.filter { $0.kind == .postponed }.count }
     private var independent: Int { activity.filter { $0.kind == .independent }.count }
@@ -16,6 +19,10 @@ struct CareInsightsView: View {
                     Text("INSIGHTS").font(.caption.bold()).tracking(1.5).foregroundStyle(PauseTheme.orange)
                     Text("Understand the pause,\nnot just the tap.").font(.system(size: 36, weight: .bold, design: .serif))
                     Text("Transparent patterns from information stored only on this device.").font(.subheadline).foregroundStyle(PauseTheme.muted)
+                }
+                if showingExamples {
+                    Label("Example activity", systemImage: "flask").font(.subheadline.weight(.semibold))
+                        .foregroundStyle(PauseTheme.forest).accessibilityIdentifier("insights.examples")
                 }
                 overview
                 responseMix

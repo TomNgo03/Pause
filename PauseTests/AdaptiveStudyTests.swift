@@ -2,6 +2,24 @@ import XCTest
 @testable import Pause
 
 final class AdaptiveStudyTests: XCTestCase {
+    func testExampleDataFeedsLearningAndSchedulingWithoutSavingRecords() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let history = ExampleData.observations(now: now)
+        XCTAssertEqual(history.count, 30)
+        XCTAssertTrue(history.allSatisfy { $0.end < now })
+        XCTAssertEqual(AdaptiveFocus.recommend(FocusContext(), history: history, now: now)?.policy, .linear)
+        XCTAssertEqual(ExampleData.routineInsights(now: now).activity.count, 14)
+
+        let assignments = ExampleData.assignments()
+        XCTAssertEqual(assignments.count, 5)
+        let constraints = StudyConstraints(windows: [540..<720, 780..<1080])
+        for strategy in ScheduleStrategy.allCases {
+            let schedule = try StudyScheduler.solve(assignments, constraints: constraints, strategy: strategy)
+            XCTAssertFalse(schedule.blocks.isEmpty)
+            try StudyScheduler.validate(schedule.blocks, tasks: assignments, constraints: constraints)
+        }
+    }
+
     func testRewardRenormalizesAndAbstains() {
         XCTAssertNil(FocusFeedback().reward)
         XCTAssertNil(FocusFeedback(suitability: 1).reward)

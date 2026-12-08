@@ -109,8 +109,8 @@ private struct AdaptiveFocusContent: View {
             }
             if let message = store.message { Text(message).foregroundStyle(PauseTheme.muted) }
             Button("Open conventional timer") { model.route = .plan }.buttonStyle(SoftButtonStyle())
-            Button("Focus Laboratory") { model.route = .focusLab }.buttonStyle(SoftButtonStyle())
-            Button("Smart Planner") { model.route = .studyPlanner }.buttonStyle(SoftButtonStyle())
+            Button("Focus Laboratory") { model.openStudyPage(.focusLab, from: .adaptiveFocus) }.buttonStyle(SoftButtonStyle())
+            Button("Smart Planner") { model.openStudyPage(.studyPlanner, from: .adaptiveFocus) }.buttonStyle(SoftButtonStyle())
             Button("Open planning Coach") { model.route = .aiPlanner }.buttonStyle(SoftButtonStyle())
             Button("Privacy and research") { model.route = .focusPrivacy }.buttonStyle(SoftButtonStyle())
         }
@@ -225,21 +225,37 @@ private struct FocusExplanation: View {
 
 struct FocusLaboratoryView: View {
     @EnvironmentObject private var model: AppModel
-    var body: some View { FocusLaboratoryContent(store: model.focusStudy) }
+    var body: some View { FocusLaboratoryContent(store: model.focusStudy, backRoute: model.studyBackRoute) }
 }
 
 private struct FocusLaboratoryContent: View {
     @ObservedObject var store: FocusStudyStore
+    let backRoute: AppModel.Route
     @State private var hypothetical = FocusContext()
     @State private var simulation = false
     @State private var decision: FocusDecision?
     @State private var step = 0
+    @State private var historyExamples = ExampleData.observations()
+    @State private var showExamples: Bool?
 
-    private var history: [FocusObservation] { simulation ? synthetic : store.record.observations }
+    private var showingExamples: Bool { !simulation && (showExamples ?? store.record.observations.isEmpty) }
+    private var history: [FocusObservation] {
+        if simulation { return synthetic }
+        return showingExamples ? historyExamples : store.record.observations
+    }
 
     var body: some View {
-        StudyPage(title: "Focus Laboratory") {
-            Button(simulation ? "Return to personal history" : "Open focus simulation") { simulation.toggle() }
+        StudyPage(title: "Focus Laboratory", back: backRoute) {
+            if !simulation {
+                if showingExamples {
+                    Label("Example focus sessions", systemImage: "flask").font(.headline)
+                        .accessibilityIdentifier("lab.exampleHistory")
+                }
+                Button(showingExamples ? "Show my sessions" : "Show example sessions") {
+                    showExamples = !showingExamples
+                }.frame(minHeight: 44)
+            }
+            Button(simulation ? "Return to focus history" : "Open focus simulation") { simulation.toggle() }
                 .buttonStyle(SoftButtonStyle()).accessibilityIdentifier("lab.demo")
             if simulation {
                 Text("Simulation / Demonstration Data").font(.headline)
@@ -254,7 +270,7 @@ private struct FocusLaboratoryContent: View {
                 if let profile = focusProfile {
                     EditorialCard {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Personal focus profile").font(.headline)
+                            Text(showingExamples || simulation ? "Example focus profile" : "Personal focus profile").font(.headline)
                             ForEach(profile, id: \.self) { Text($0).font(.subheadline) }
                             Text("A summary of answered sessions. Patterns can change with your schedule or task.").font(.footnote)
                         }
@@ -270,7 +286,9 @@ private struct FocusLaboratoryContent: View {
                 let recentThemes = history.filter { Date.now.timeIntervalSince($0.end) < 7 * 86400 }.flatMap(\.themes)
                 if let recurring = Dictionary(grouping: recentThemes, by: { $0 }).sorted(by: { $0.value.count > $1.value.count }).first,
                    recurring.value.count >= 3 {
-                    Text("This week, your reflections tagged “\(recurring.key.rawValue)” \(recurring.value.count) times.")
+                    Text(showingExamples || simulation
+                         ? "The example reflections tagged “\(recurring.key.rawValue)” \(recurring.value.count) times this week."
+                         : "This week, your reflections tagged “\(recurring.key.rawValue)” \(recurring.value.count) times.")
                     if recurring.key == .unclear { Text("You could define a smaller outcome before the next block.") }
                 }
                 DisclosureGroup("Explore the supporting sessions") {

@@ -2,6 +2,34 @@ import XCTest
 
 final class AdaptiveFocusUITests: XCTestCase {
     @MainActor
+    func testExamplesAreAvailableFromToday() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-onboardingComplete", "YES"]
+        app.launch()
+        open("today.focusHistory", in: app)
+        if !app.staticTexts["lab.exampleHistory"].exists {
+            open("Show example sessions", in: app)
+        }
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "30 observations"))
+            .firstMatch.waitForExistence(timeout: 5))
+        open("Show my sessions", in: app)
+        XCTAssertTrue(app.staticTexts["lab.exampleHistory"].waitForNonExistence(timeout: 5))
+        open("Back", in: app)
+        open("today.smartPlanner", in: app)
+        if !app.staticTexts["planner.exampleAssignments"].exists {
+            open("Show example assignments", in: app)
+        }
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Outline history essay"))
+            .firstMatch.waitForExistence(timeout: 5))
+        open("planner.compare", in: app)
+        XCTAssertTrue(app.staticTexts["Plan based on example assignments"].waitForExistence(timeout: 10))
+        open("Back", in: app)
+        open("tab.insights", in: app)
+        XCTAssertTrue(app.staticTexts["Fourteen-day picture"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testSimulationAndScheduler() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -14,7 +42,9 @@ final class AdaptiveFocusUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["12 observations · 12 eligible for learning"].exists)
         open("Back", in: app)
         open("Smart Planner", in: app)
-        open("Try a sample workload", in: app)
+        if !app.staticTexts["planner.exampleAssignments"].exists {
+            open("Show example assignments", in: app)
+        }
         open("Compare plans", in: app)
         XCTAssertTrue(app.staticTexts["All work fits checked constraints"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Plan timeline"].isHittable)

@@ -19,6 +19,10 @@ struct HomeView: View {
                             Text("Choose a focus block that fits the time and energy you have.").foregroundStyle(PauseTheme.muted)
                             Button { model.route = .adaptiveFocus } label: { Label("Plan a focus session", systemImage: "timer") }
                                 .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("study.open")
+                            Button { model.openStudyPage(.focusLab, from: .home) } label: { Label("Focus history", systemImage: "chart.bar.xaxis") }
+                                .buttonStyle(SoftButtonStyle()).accessibilityIdentifier("today.focusHistory")
+                            Button { model.openStudyPage(.studyPlanner, from: .home) } label: { Label("Smart Planner", systemImage: "calendar") }
+                                .buttonStyle(SoftButtonStyle()).accessibilityIdentifier("today.smartPlanner")
                         }
                     }
                     thought

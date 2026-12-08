@@ -7,6 +7,7 @@ final class AppModel: ObservableObject {
     enum Route: Equatable { case home, routines, guides, insights, demoStory, appSelection, plan, aiPlanner, profile, active, reflection, dashboard, settings, adaptiveFocus, focusLab, studyPlanner, focusPrivacy }
 
     @Published var route: Route = .home
+    private(set) var studyBackRoute: Route = .adaptiveFocus
     @Published private(set) var activeSession: SessionDraft?
     @Published private(set) var sessionPausedAt: Date?
     @Published var showingError = false
@@ -35,6 +36,11 @@ final class AppModel: ObservableObject {
             care.loadPresentationDemo()
             route = .demoStory
         }
+    }
+
+    func openStudyPage(_ destination: Route, from origin: Route) {
+        studyBackRoute = origin
+        route = destination
     }
 
     func start(_ draft: SessionDraft) async {

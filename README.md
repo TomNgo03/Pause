@@ -6,10 +6,12 @@ Pause investigates whether private, explainable recommendations can help student
 
 Open `Pause.xcodeproj` in Xcode, select the **Pause** scheme and an iOS simulator, then run. Complete onboarding and select **Plan a focus session** on Today. The local workflow works without an account, API key or network connection.
 
+Open **Focus history** or **Smart Planner** directly from Today. When the personal lists are empty, they open with 30 clearly labeled example focus sessions and five example assignments. **Insights** also previews example routine activity until you have activity of your own. Example sessions and assignments stay separate from personal records. Use **Show my sessions** or **Show my assignments** to check your data.
+
 - Start with an intention, select a duration and inspect **Why this recommendation?**
 - End a session and answer any feedback questions you choose.
 - Open **Focus Laboratory** and advance the clearly labeled simulation to see the cold-start transition.
-- Open **Smart Planner**, try a sample workload, and compare schedules and unscheduled work.
+- Open **Smart Planner**, then compare schedules with the example workload or your own assignments.
 
 iPhone simulator captures: [recommendation explanation](docs/screenshots/recommendation-explanation.png) and [validated study plan](docs/screenshots/validated-study-plan.png).
 

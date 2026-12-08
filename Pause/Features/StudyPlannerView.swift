@@ -2,43 +2,44 @@ import SwiftUI
 
 struct StudyPlannerView: View {
     @EnvironmentObject private var model: AppModel
-    var body: some View { StudyPlannerContent(store: model.focusStudy) }
+    var body: some View { StudyPlannerContent(store: model.focusStudy, backRoute: model.studyBackRoute) }
 }
 
 private struct StudyPlannerContent: View {
     @ObservedObject var store: FocusStudyStore
+    let backRoute: AppModel.Route
     @State private var options: [ScheduleStrategy: StudySchedule] = [:]
     @State private var strategy: ScheduleStrategy = .beam
     @State private var constraints = StudyConstraints(windows: [540..<720, 780..<1080])
     @State private var baseDate = Calendar.current.startOfDay(for: .now)
     @State private var editor: StudyTask?
+    @State private var editingExample = false
     @State private var blockEditor: StudyBlock?
     @State private var editedStart = 0
     @State private var locked: [StudyBlock] = []
     @State private var message: String?
     @State private var running = false
-    @State private var demo: [StudyTask]?
+    @State private var exampleTasks = ExampleData.assignments()
+    @State private var showExamples: Bool?
     @State private var comparisonRevision = 0
 
-    private var tasks: [StudyTask] { demo ?? store.record.tasks }
+    private var showingExamples: Bool { showExamples ?? store.record.tasks.isEmpty }
+    private var tasks: [StudyTask] { showingExamples ? exampleTasks : store.record.tasks }
     private var schedule: StudySchedule? { options[strategy] }
 
     var body: some View {
         ScrollViewReader { proxy in
-        StudyPage(title: "Smart Planner") {
+        StudyPage(title: "Smart Planner", back: backRoute) {
             Text("Add assignments and available windows. Pause checks every proposed block against your constraints.")
             DatePicker("Planning day", selection: $baseDate, displayedComponents: .date)
-            if demo == nil {
-                Button("Try a sample workload") {
-                    let outline = StudyTask(title: "Outline essay", deadline: 690, effort: 30, priority: 3)
-                    demo = [outline, StudyTask(title: "Draft essay", deadline: 1020, effort: 55, priority: 4, dependencies: [outline.id]),
-                            StudyTask(title: "Practice algebra", deadline: 935, effort: 75, priority: 2)]
-                    locked = []; options = [:]; message = nil
-                }.frame(minHeight: 44)
-            } else {
-                Text("Simulation / Demonstration Data").font(.headline)
-                Button("Return to personal assignments") { demo = nil; locked = []; options = [:]; message = nil }.frame(minHeight: 44)
+            if showingExamples {
+                Label("Example assignments", systemImage: "flask").font(.headline)
+                    .accessibilityIdentifier("planner.exampleAssignments")
             }
+            Button(showingExamples ? "Show my assignments" : "Show example assignments") {
+                showExamples = !showingExamples
+                locked = []; options = [:]; message = nil
+            }.frame(minHeight: 44)
             DisclosureGroup("Study windows and protected time") {
                 ranges("Study window", values: $constraints.windows)
                 ranges("Protected time", values: $constraints.protected)
@@ -49,7 +50,7 @@ private struct StudyPlannerContent: View {
             }
             Text("Assignments").font(.title2.bold())
             ForEach(tasks) { task in
-                Button { editor = task } label: {
+                Button { editingExample = showingExamples; editor = task } label: {
                     VStack(alignment: .leading) {
                         Text(task.title).font(.headline)
                         Text("\(task.remaining) min left · due \(clock(task.deadline)) · priority \(task.priority)")
@@ -57,15 +58,17 @@ private struct StudyPlannerContent: View {
                     }.frame(maxWidth: .infinity, alignment: .leading).frame(minHeight: 44)
                 }.buttonStyle(.plain)
             }
-            Button("Add assignment") { editor = StudyTask(title: "", deadline: 1080, effort: 45) }
-                .buttonStyle(SoftButtonStyle()).disabled(tasks.count >= 40)
+            Button("Add assignment") {
+                editingExample = false
+                editor = StudyTask(title: "", deadline: 1080, effort: 45)
+            }.buttonStyle(SoftButtonStyle()).disabled(store.record.tasks.count >= 40)
             Button(locked.isEmpty ? "Compare plans" : "Replan remaining work") { optimize() }
                 .buttonStyle(PrimaryButtonStyle()).disabled(tasks.isEmpty || running).accessibilityIdentifier("planner.compare")
             if running { ProgressView("Checking constraints") }
             if let message { Text(message).font(.footnote).accessibilityIdentifier("planner.message") }
             if let schedule {
                 Text("Plan timeline").font(.title2.bold()).id("study.timeline")
-                if demo != nil { Text("Simulation / Demonstration Data").font(.footnote.weight(.semibold)) }
+                if showingExamples { Text("Plan based on example assignments").font(.footnote.weight(.semibold)) }
                 Picker("Schedule option", selection: $strategy) {
                     ForEach(ScheduleStrategy.allCases.filter { options[$0] != nil }) { Text($0.rawValue).tag($0) }
                 }
@@ -112,13 +115,14 @@ private struct StudyPlannerContent: View {
         .onChange(of: constraints) { _, _ in options = [:] }
         .onChange(of: baseDate) { _, _ in locked = []; options = [:] }
         .sheet(item: $editor) { task in
-            StudyTaskEditor(task: task, otherTasks: tasks.filter { $0.id != task.id }, anchor: baseDate) { updated in
+            let source = editingExample ? exampleTasks : store.record.tasks
+            StudyTaskEditor(task: task, otherTasks: source.filter { $0.id != task.id }, anchor: baseDate) { updated in
                 guard !locked.contains(where: { $0.task == task.id }) || updated != nil else { return }
-                if var sample = demo {
-                    revise(updated, replacing: task, in: &sample)
-                    demo = sample
+                if editingExample {
+                    revise(updated, replacing: task, in: &exampleTasks)
                 } else {
                     store.edit { state in revise(updated, replacing: task, in: &state.tasks) }
+                    if showingExamples { showExamples = false; locked = [] }
                 }
                 options = [:]
             }
