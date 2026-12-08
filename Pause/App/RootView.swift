@@ -76,6 +76,7 @@ private struct PauseTabBar: View {
                     .frame(maxWidth: .infinity).padding(.vertical, 9)
                     .background(selection == route ? PauseTheme.sage : .clear,
                                 in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("tab.\(label.lowercased())")

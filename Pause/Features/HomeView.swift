@@ -99,6 +99,7 @@ private struct ChoiceSheet: View {
     @Environment(\.dismiss) private var dismiss
     let routine: CareRoutine
     @State private var completed = false
+    @State private var choosingTime = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
@@ -115,13 +116,22 @@ private struct ChoiceSheet: View {
                     }
                 }
                 Button("Skip reflection") { dismiss() }.foregroundStyle(PauseTheme.muted).frame(maxWidth: .infinity)
+            } else if choosingTime {
+                Text("Choose a better moment").font(.system(size: 32, weight: .bold, design: .serif))
+                ForEach([5, 10, 30], id: \.self) { minutes in
+                    Button("In \(minutes) minutes") {
+                        dismiss()
+                        Task { await model.care.postpone(routine, minutes: minutes) }
+                    }.buttonStyle(SoftButtonStyle())
+                }
+                Button("Back") { choosingTime = false }.frame(minHeight: 44)
             } else {
                 Text("A pause is a choice.").font(.system(size: 32, weight: .bold, design: .serif))
                 Text(routine.title).font(.title3.weight(.semibold))
                 Text("Choose what fits this moment. ‘Later’ is not failure—it is a plan to return.").foregroundStyle(PauseTheme.muted)
                 Button { model.care.complete(routine); withAnimation { completed = true } } label: { Label("I checked", systemImage: "checkmark.circle.fill") }.buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("routine.checked")
-                Menu {
-                    ForEach([5, 10, 30], id: \.self) { minutes in Button("In \(minutes) minutes") { Task { await model.care.postpone(routine, minutes: minutes); dismiss() } } }
+                Button {
+                    choosingTime = true
                 } label: { Label("Choose a better moment", systemImage: "clock.arrow.circlepath").frame(maxWidth: .infinity) }.buttonStyle(SoftButtonStyle()).accessibilityIdentifier("routine.later")
                 Button("Not needed today") { model.care.skip(routine); dismiss() }.foregroundStyle(PauseTheme.muted).frame(maxWidth: .infinity)
             }
