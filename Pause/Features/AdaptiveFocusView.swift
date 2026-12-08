@@ -9,14 +9,7 @@ struct StudyPage<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                content
-            }
-            .padding(22).frame(maxWidth: 700).frame(maxWidth: .infinity)
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
+        VStack(spacing: 0) {
             Button { model.route = back } label: {
                 Label("Back", systemImage: "chevron.left").frame(minHeight: 44)
             }
@@ -24,10 +17,17 @@ struct StudyPage<Content: View>: View {
             .padding(.horizontal, 22)
             .frame(maxWidth: .infinity, alignment: .center)
             .background(alignment: .top) { PauseTheme.cream.ignoresSafeArea(edges: .top) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                    content
+                }
+                .padding(22).frame(maxWidth: 700).frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
         }
         .background(PauseBackground())
         .foregroundStyle(PauseTheme.ink)
-        .scrollDismissesKeyboard(.interactively)
         .toolbar(.hidden, for: .navigationBar)
     }
 }
