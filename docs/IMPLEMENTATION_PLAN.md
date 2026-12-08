@@ -16,7 +16,7 @@ As a student, I can choose an intention and duration before a digital session, s
 
 ## Definition of done
 
-- A first-time user can complete onboarding without assistance.
+- A first-time user can start a check-in or a focus session from Today without assistance (there is no onboarding).
 - A session can be planned in under 20 seconds.
 - Active-session state survives app termination.
 - Expired sessions are reconciled on relaunch.
@@ -44,7 +44,7 @@ SwiftData is the local source of truth for completed records. `UserDefaults` sto
 - Validate app shielding on a physical device.
 - Conduct three short problem interviews.
 - Freeze MVP requirements.
-- Implement onboarding, navigation, design system, models, and session state machine.
+- Implement navigation, design system, models, and session state machine.
 - Create the portfolio website outline and capture development evidence.
 
 ### Week 2 — complete product loop
@@ -80,7 +80,7 @@ SwiftData is the local source of truth for completed records. `UserDefaults` sto
 6. Dashboard polish
 7. Portfolio assets
 
-The approved expanded build adds private accounts, circles, focus rooms, cooperative challenges, preset encouragement, and a bounded AI planning coach. It still excludes public discovery, open chat, leaderboards, parent surveillance, grades, and Android support.
+An earlier expanded build added private accounts, circles, focus rooms, cooperative challenges and preset encouragement; these are now parked behind the `PAUSE_SOCIAL` build flag and are not in the default app. The bounded AI planning coach runs on-device with an offline fallback. It still excludes public discovery, open chat, leaderboards, parent surveillance, grades, and Android support.
 
 ## Key risks
 

@@ -4,7 +4,7 @@ import Combine
 
 @MainActor
 final class AppModel: ObservableObject {
-    enum Route: Equatable { case home, routines, guides, insights, demoStory, appSelection, plan, aiPlanner, profile, active, reflection, dashboard, settings, adaptiveFocus, focusLab, studyPlanner, focusPrivacy }
+    enum Route: Equatable { case home, routines, guides, insights, demoStory, appSelection, plan, aiPlanner, profile, active, reflection, dashboard, settings, adaptiveFocus, focusLab, studyPlanner, focusPrivacy, promises }
 
     @Published var route: Route = .home
     private(set) var studyBackRoute: Route = .adaptiveFocus
@@ -122,10 +122,11 @@ final class AppModel: ObservableObject {
     }
 
     func completeReflection() {
+        let wasCoached = activeSession?.focusDecision != nil
         activeSession = nil
         sessionPausedAt = nil
         SessionRecoveryStore.clear()
-        route = .home
+        route = wasCoached ? .adaptiveFocus : .home
     }
 
     func clearPrivateState() async {

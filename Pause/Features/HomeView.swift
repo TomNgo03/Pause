@@ -13,35 +13,32 @@ struct HomeView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 24) {
                     header
+                    mission
+                    pillar(1, "Prepare", "Gentle check-ins for the routines that matter.")
+                    if let next = due.first { nextCheck(next) } else { allDone }
+                    pillar(2, "Focus", "A focus block sized for your time and energy, with the reasons shown.")
                     EditorialCard {
                         VStack(alignment: .leading, spacing: 12) {
-                            Text("Study with Pause").font(.title2.bold())
-                            Text("Choose a focus block that fits the time and energy you have.").foregroundStyle(PauseTheme.muted)
                             Button { model.route = .adaptiveFocus } label: { Label("Plan a focus session", systemImage: "timer") }
                                 .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("study.open")
-                            Button { model.openStudyPage(.focusLab, from: .home) } label: { Label("Focus history", systemImage: "chart.bar.xaxis") }
-                                .buttonStyle(SoftButtonStyle()).accessibilityIdentifier("today.focusHistory")
                             Button { model.openStudyPage(.studyPlanner, from: .home) } label: { Label("Smart Planner", systemImage: "calendar") }
                                 .buttonStyle(SoftButtonStyle()).accessibilityIdentifier("today.smartPlanner")
                         }
                     }
-                    thought
-                    if let next = due.first { nextCheck(next) } else { allDone }
+                    pillar(3, "Reflect", "Notice what helps, with no scores and no streaks.")
+                    WhatHelpedCard()
                     HStack(spacing: 12) {
                         summary(value: "\(completed)", label: "checked today", symbol: "checkmark")
                         summary(value: "\(model.care.guides.reduce(0) { $0 + $1.practiceCount })", label: "independent tries", symbol: "hand.raised.fill")
                     }
-                    EditorialCard(color: PauseTheme.sage) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("THE IDEA BEHIND PAUSE").font(.caption.bold()).tracking(1.4).foregroundStyle(PauseTheme.forest)
-                            Text("A reminder should make room for a choice—not demand obedience.").font(.title3.bold())
-                            Text("Your information stays on this device. Pause does not diagnose, judge, or share health data.").font(.footnote).foregroundStyle(PauseTheme.muted)
-                        }
-                    }
+                    Button { model.openStudyPage(.focusLab, from: .home) } label: { Label("Focus history", systemImage: "chart.bar.xaxis") }
+                        .buttonStyle(SoftButtonStyle()).accessibilityIdentifier("today.focusHistory")
                     Button { model.route = .demoStory } label: { Label("Watch Pause in action", systemImage: "play.fill") }.buttonStyle(SoftButtonStyle())
                 }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 34)
             }
         }
+        // Keep scrolled content from running under the clock and battery.
+        .overlay(alignment: .top) { PauseTheme.cream.frame(height: 0).ignoresSafeArea(edges: .top) }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(item: $selectedRoutine) { routine in ChoiceSheet(routine: routine) }
     }
@@ -68,13 +65,35 @@ struct HomeView: View {
         }
     }
 
-    private var thought: some View {
+    private var mission: some View {
         EditorialCard(color: PauseTheme.sage) {
             VStack(alignment: .leading, spacing: 12) {
-                Image(systemName: "pause.fill").foregroundStyle(PauseTheme.orange)
-                Text("Preparation does not remove uncertainty. It gives your attention back.").font(.system(size: 25, weight: .semibold, design: .serif)).lineSpacing(3)
+                VStack(alignment: .leading, spacing: 12) {
+                    Label("WHY PAUSE", systemImage: "pause.fill").font(.caption.bold()).tracking(1.4)
+                    Text("Pause gives your attention back.").font(.system(size: 27, weight: .bold, design: .serif))
+                    Text("It suggests, explains why, and never decides for you or sends your data away.")
+                        .font(.system(size: 19, weight: .semibold, design: .serif)).lineSpacing(2)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("today.mission")
+                Button { model.openStudyPage(.promises, from: .home) } label: {
+                    Label("See our promises and live privacy check", systemImage: "checkmark.shield").font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("today.promises")
             }
+            .foregroundStyle(PauseTheme.forest)
         }
+    }
+
+    private func pillar(_ number: Int, _ title: String, _ subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("\(number) · \(title.uppercased())").font(.caption.bold()).tracking(1.4).foregroundStyle(PauseTheme.orange)
+            Text(subtitle).font(.subheadline).foregroundStyle(PauseTheme.muted)
+        }
+        .padding(.top, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
     private func nextCheck(_ routine: CareRoutine) -> some View {

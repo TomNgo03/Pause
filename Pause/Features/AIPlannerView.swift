@@ -28,6 +28,8 @@ struct AIPlannerView: View {
     private var promptScreen: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 24) {
+                Button { model.route = .adaptiveFocus } label: { Label("Back", systemImage: "chevron.left").frame(minHeight: 44) }
+                    .accessibilityIdentifier("coach.back")
                 VStack(alignment: .leading, spacing: 10) {
                     Text("AI FOCUS COACH").font(.caption.bold()).tracking(1.5).foregroundStyle(PauseTheme.orange)
                     Text("What do you want\nto accomplish?").font(.system(size: 39, weight: .bold, design: .serif)).tracking(-0.8)

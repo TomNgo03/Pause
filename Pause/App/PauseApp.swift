@@ -5,6 +5,8 @@ import SwiftData
 struct PauseApp: App {
     @StateObject private var appModel = AppModel()
 
+    init() { NetworkAudit.start() }
+
     var body: some Scene {
         WindowGroup {
             RootView()

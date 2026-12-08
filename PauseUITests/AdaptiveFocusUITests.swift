@@ -46,11 +46,13 @@ final class AdaptiveFocusUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         open("study.open", in: app)
-        open("Focus Laboratory", in: app)
+        open("study.moreTools", in: app)
+        open("Focus history", in: app)
         open("lab.demo", in: app)
         for count in [0, 4, 8] { open("Advance simulated sessions (\(count)/24)", in: app) }
         XCTAssertTrue(app.staticTexts["12 observations · 12 eligible for learning"].exists)
         open("Back", in: app)
+        open("study.moreTools", in: app)
         open("Smart Planner", in: app)
         if !app.staticTexts["planner.exampleAssignments"].exists {
             open("Show example assignments", in: app)
@@ -76,7 +78,8 @@ final class AdaptiveFocusUITests: XCTestCase {
         XCTAssertTrue(reason.waitForExistence(timeout: 8))
         if !reason.isHittable { app.swipeUp() }
         reason.tap()
-        XCTAssertTrue(app.staticTexts["Decision"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Suggestion"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["What would change this"].exists)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "adaptive-focus-explanation"
         screenshot.lifetime = .keepAlways
@@ -96,7 +99,8 @@ final class AdaptiveFocusUITests: XCTestCase {
         for _ in 0..<5 where !skip.isHittable { app.swipeUp() }
         XCTAssertTrue(skip.isHittable)
         skip.tap()
-        XCTAssertTrue(study.waitForExistence(timeout: 8))
+        // A coached session returns to the coach, not to Today.
+        XCTAssertTrue(app.staticTexts["Your next focus block"].waitForExistence(timeout: 8))
     }
 
     @MainActor

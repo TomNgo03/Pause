@@ -67,7 +67,9 @@ For a classroom pilot, Supabase's default mail sender is sufficient but rate-lim
 3. For a free classroom pilot, create a Groq API key and run `.tools/supabase secrets set GROQ_API_KEY=YOUR_KEY`. The function defaults to `openai/gpt-oss-20b`; override it with `GROQ_MODEL` if required. Alternatively set `OPENAI_API_KEY` and optionally `OPENAI_MODEL`.
 4. Before inviting pilot users, verify with two separate accounts that row-level security prevents either account from reading the other's private data.
 
-## Manual acceptance test
+## Manual acceptance test (PAUSE_SOCIAL builds only)
+
+The default app has no accounts and no onboarding; these steps apply only to a build with `PAUSE_SOCIAL` and a route to the parked account screens.
 
 1. Delete Pause from the simulator to clear old prototype preferences, then reinstall.
 2. Confirm the welcome screen appears and no app feature can be opened without authentication.

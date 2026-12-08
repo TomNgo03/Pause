@@ -78,10 +78,13 @@ private struct AdaptiveFocusContent: View {
                             Text("Personal learning starts after \(AdaptiveFocus.coldStart) eligible reflections.").font(.footnote)
                         }
                         Button("Why this recommendation?") { explanation = choice }.frame(minHeight: 44)
-                        Picker("Duration", selection: $selected) {
-                            Text("Recommended · \(choice.minutes) min").tag(nil as Int?)
+                        Divider().overlay(PauseTheme.forest.opacity(0.2))
+                        Text("Prefer a different length? Your choice wins, and changing it is never a failure.").font(.footnote)
+                        Picker("Choose my own length", selection: $selected) {
+                            Text("Use suggestion · \(choice.minutes) min").tag(nil as Int?)
                             ForEach(choice.alternatives, id: \.self) { Text("\($0) minutes").tag(Optional($0)) }
                         }
+                        .pickerStyle(.menu).accessibilityIdentifier("study.ownLength")
                     }.foregroundStyle(PauseTheme.forest).tint(PauseTheme.forest)
                 }
                 if let message = activePrompt.message {
@@ -109,11 +112,17 @@ private struct AdaptiveFocusContent: View {
                     .frame(minHeight: 44)
             }
             if let message = store.message { Text(message).foregroundStyle(PauseTheme.muted) }
-            Button("Open conventional timer") { model.route = .plan }.buttonStyle(SoftButtonStyle())
-            Button("Focus Laboratory") { model.openStudyPage(.focusLab, from: .adaptiveFocus) }.buttonStyle(SoftButtonStyle())
-            Button("Smart Planner") { model.openStudyPage(.studyPlanner, from: .adaptiveFocus) }.buttonStyle(SoftButtonStyle())
-            Button("Open planning Coach") { model.route = .aiPlanner }.buttonStyle(SoftButtonStyle())
-            Button("Privacy and research") { model.route = .focusPrivacy }.buttonStyle(SoftButtonStyle())
+            Menu {
+                Button { model.openStudyPage(.studyPlanner, from: .adaptiveFocus) } label: { Label("Smart Planner", systemImage: "calendar") }
+                Button { model.route = .aiPlanner } label: { Label("Break a goal into steps", systemImage: "list.number") }
+                Button { model.openStudyPage(.focusLab, from: .adaptiveFocus) } label: { Label("Focus history", systemImage: "chart.bar.xaxis") }
+                Button { model.route = .plan } label: { Label("Simple timer", systemImage: "timer") }
+                Button { model.openStudyPage(.focusPrivacy, from: .adaptiveFocus) } label: { Label("Privacy and research", systemImage: "lock.shield") }
+            } label: {
+                Label("More tools", systemImage: "ellipsis.circle").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(SoftButtonStyle())
+            .accessibilityIdentifier("study.moreTools")
         }
         .onAppear {
             settings.hour = Calendar.current.component(.hour, from: .now)
@@ -132,7 +141,10 @@ private struct AdaptiveFocusContent: View {
             result = decision
         }
         .sheet(isPresented: Binding(get: { explanation != nil }, set: { if !$0 { explanation = nil } })) {
-            if let explanation { FocusExplanation(decision: explanation, context: settings) }
+            if let explanation {
+                FocusExplanation(decision: explanation, context: settings,
+                                 history: store.record.personalization ? store.record.observations : [], policy: store.policy)
+            }
         }
     }
 
@@ -195,32 +207,107 @@ private struct FocusExplanation: View {
     @Environment(\.dismiss) private var dismiss
     let decision: FocusDecision
     let context: FocusContext
+    /// The history and policy the decision was made with, so every number below comes from the same model.
+    let history: [FocusObservation]
+    let policy: FocusPolicy
+
+    private var estimates: [FocusEstimate] {
+        decision.policy == .linear ? AdaptiveFocus.estimates(context, history: history) : []
+    }
+    private var counterfactuals: [FocusCounterfactual] { AdaptiveFocus.counterfactuals(context, history: history, policy: policy) }
+    private var learnable: Int { history.filter(\.canLearn).count }
 
     var body: some View {
         NavigationStack {
             List {
-                Section("Decision") {
-                    Text("\(decision.minutes) minutes · \(decision.policy.rawValue) v\(decision.version)")
-                    Text(decision.reason)
-                    Text("Available time: \(context.minutes) min, including \(context.breakMinutes) min for a break.")
-                    Text("Supporting observations: \(decision.evidence)")
-                    Text("Alternatives: " + (decision.alternatives.isEmpty ? "None fit this time window." : decision.alternatives.map { "\($0) min" }.joined(separator: ", ")))
+                Section("Suggestion") {
+                    Text("\(decision.minutes) minutes").font(.title2.bold())
+                    Text(decision.policy == .linear
+                         ? "Pause learned this from your own reflections, on this phone."
+                         : "Pause is still using its starter rule: \(learnable) of \(AdaptiveFocus.coldStart) sessions with a reflection so far. After that it learns from you.")
                 }
-                if let uncertainty = decision.uncertainty {
-                    Section("What influenced the estimate") {
-                        Text("Model uncertainty: \(uncertainty, format: .number.precision(.fractionLength(2)))")
-                        ForEach(decision.contributions.indices.sorted(by: {
-                            abs(decision.contributions[$0]) > abs(decision.contributions[$1])
-                        }).prefix(4), id: \.self) { index in
-                            LabeledContent(BehavioralFeatureEngine.labels[index],
-                                           value: decision.contributions[index].formatted(.number.precision(.fractionLength(3))))
+                if !estimates.isEmpty {
+                    Section {
+                        fitChart
+                    } header: {
+                        Text("How well each length is likely to fit")
+                    } footer: {
+                        Text("Bars: expected fit from 0 to 1, learned from your reflections. Lines: how unsure the model is, cut to the 0–1 range; a long line means little evidence for that length. Pause weighs both, so it sometimes tries a length it knows less about.")
+                    }
+                }
+                if !topReasons.isEmpty {
+                    Section("Top reasons") {
+                        ForEach(topReasons, id: \.index) { reason in
+                            Label(reason.text, systemImage: reason.value >= 0 ? "arrow.up.right" : "arrow.down.right")
                         }
                     }
+                }
+                Section("What would change this") {
+                    if counterfactuals.isEmpty {
+                        Text("A different energy level or time of day would not change this suggestion.")
+                    } else {
+                        ForEach(counterfactuals, id: \.change.rawValue) { Text($0.sentence) }
+                    }
+                }
+                .accessibilityIdentifier("explain.counterfactual")
+                Section("Details") {
+                    Text(decision.reason)
+                    Text("Available time: \(context.minutes) min, including \(context.breakMinutes) min for a break.")
+                    Text("Sessions like this one: \(decision.evidence)")
+                    Text("Other lengths that fit: " + (decision.alternatives.isEmpty ? "none." : decision.alternatives.map { "\($0) min" }.joined(separator: ", ")))
+                    if let uncertainty = decision.uncertainty {
+                        Text("Model uncertainty: \(uncertainty, format: .number.precision(.fractionLength(2)))")
+                    }
+                    Text("Computed on this phone by the same model that made the suggestion. No text here is AI-generated.")
+                        .font(.footnote).foregroundStyle(PauseTheme.muted)
                 }
             }
             .navigationTitle("Why this block?")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+    }
+
+    private var fitChart: some View {
+        Chart(estimates, id: \.minutes) { estimate in
+            BarMark(x: .value("Length", "\(estimate.minutes)m"), y: .value("Expected fit", estimate.expected))
+                .foregroundStyle(estimate.minutes == decision.minutes ? PauseTheme.orange : PauseTheme.sage)
+            RuleMark(x: .value("Length", "\(estimate.minutes)m"),
+                     yStart: .value("Low", max(0, estimate.expected - estimate.uncertainty)),
+                     yEnd: .value("High", min(1, estimate.expected + estimate.uncertainty)))
+                .foregroundStyle(PauseTheme.ink.opacity(0.45)).lineStyle(StrokeStyle(lineWidth: 2))
+        }
+        .chartYScale(domain: 0...1)
+        .chartYAxis { AxisMarks(values: [0, 0.5, 1]) }
+        .frame(height: 190)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Expected fit by session length")
+        .accessibilityValue(estimates.map {
+            "\($0.minutes) minutes: \($0.expected.formatted(.number.precision(.fractionLength(2)))), uncertainty \($0.uncertainty.formatted(.number.precision(.fractionLength(2))))"
+        }.joined(separator: "; "))
+        .accessibilityIdentifier("explain.chart")
+    }
+
+    /// Plain words for each model input, aligned with `BehavioralFeatureEngine.labels`. The two parts of each
+    /// cycle (sine and cosine) share a phrase and are added together, so the total is still the model's own number.
+    private static let plainInputs = ["", "How much time you have", "Your energy", "How hard the task is",
+                                      "Time of day", "Time of day", "Day of the week", "Day of the week",
+                                      "Reading as the task type", "Creative work as the task type", "Other work as the task type",
+                                      "How your recent sessions went", "Having past reflections"]
+
+    /// The three largest contributions to the chosen length's estimate, in plain words. The baseline term is left out.
+    private var topReasons: [(index: Int, value: Double, text: String)] {
+        guard decision.contributions.count == Self.plainInputs.count else { return [] }
+        var totals: [String: (first: Int, value: Double)] = [:]
+        for index in decision.contributions.indices.dropFirst() {
+            let phrase = Self.plainInputs[index]
+            let current = totals[phrase] ?? (index, 0)
+            totals[phrase] = (current.first, current.value + decision.contributions[index])
+        }
+        return totals.sorted { abs($0.value.value) > abs($1.value.value) }.prefix(3)
+            .filter { abs($0.value.value) >= 0.005 }
+            .map { phrase, item in
+                (item.first, item.value, "\(phrase) \(item.value >= 0 ? "raised" : "lowered") the expected fit by \(abs(item.value).formatted(.number.precision(.fractionLength(2)))).")
+            }
     }
 }
 
@@ -309,7 +396,7 @@ private struct FocusLaboratoryContent: View {
             }
         }
         .sheet(isPresented: Binding(get: { decision != nil }, set: { if !$0 { decision = nil } })) {
-            if let decision { FocusExplanation(decision: decision, context: hypothetical) }
+            if let decision { FocusExplanation(decision: decision, context: hypothetical, history: history, policy: .linear) }
         }
     }
 
@@ -328,7 +415,7 @@ private struct FocusLaboratoryContent: View {
                     RuleMark(x: .value("Group", value.label), yStart: .value("Lower", value.low), yEnd: .value("Upper", value.high))
                 }.chartYScale(domain: 0...1).frame(height: 140)
                 ForEach(values) { row in
-                    Text("\(row.label): \(row.successes) of \(row.count) complete · 95% Wilson interval \(row.low.formatted(.percent.precision(.fractionLength(0))))–\(row.high.formatted(.percent.precision(.fractionLength(0))))").font(.footnote)
+                    Text("\(row.label): \(row.successes) of \(row.count) complete · likely range \(row.low.formatted(.percent.precision(.fractionLength(0))))–\(row.high.formatted(.percent.precision(.fractionLength(0))))").font(.footnote)
                 }
             }
         }
@@ -397,7 +484,7 @@ private struct SyntheticPolicyComparison: View {
                             .padding(.vertical, 4)
                     }
                 }
-                Text("Mean reward per synthetic decision on a 0–1 scale. See repository results for the experiment settings.").font(.footnote)
+                Text("Average fit score (0–1) per decision in a computer simulation, not real people. See repository results for the settings.").font(.footnote)
             }
         }
     }
@@ -422,11 +509,12 @@ private struct FocusRate: Identifiable {
 
 struct FocusPrivacyView: View {
     @EnvironmentObject private var model: AppModel
-    var body: some View { FocusPrivacyContent(store: model.focusStudy) }
+    var body: some View { FocusPrivacyContent(store: model.focusStudy, backRoute: model.studyBackRoute) }
 }
 
 private struct FocusPrivacyContent: View {
     @ObservedObject var store: FocusStudyStore
+    let backRoute: AppModel.Route
     @State private var consent = false
     @State private var confirmation: String?
     @State private var export: ResearchDocument?
@@ -436,8 +524,8 @@ private struct FocusPrivacyContent: View {
     private let enrollmentEnabled = Bundle.main.object(forInfoDictionaryKey: "PauseApprovedStudyEnrollment") as? Bool == true
 
     var body: some View {
-        StudyPage(title: "Focus privacy") {
-            Text("Focus recommendations and reflection tags run on this device. Personal focus records and the learning history are stored separately from account and social data. Research exports contain a random ID and reduce dates to relative study days.")
+        StudyPage(title: "Focus privacy", back: backRoute) {
+            Text("Focus recommendations and reflection tags run on this device. Personal focus records and the learning history never leave this phone. Research exports contain a random ID and reduce dates to relative study days.")
             Toggle("Personalized recommendations", isOn: Binding(get: { store.record.personalization }, set: { value in store.edit { $0.personalization = value } }))
             Toggle("Optional in-app suggestions", isOn: Binding(get: { store.record.optionalPrompts }, set: { value in store.edit { $0.optionalPrompts = value } }))
             Picker("Learning history retention", selection: Binding(get: { store.record.retentionDays }, set: { value in store.edit { $0.retentionDays = value } })) {

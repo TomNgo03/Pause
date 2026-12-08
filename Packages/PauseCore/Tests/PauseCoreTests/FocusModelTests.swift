@@ -76,11 +76,66 @@ final class FocusModelTests: XCTestCase {
         XCTAssertTrue(stressed.0.isFinite && stressed.1.isFinite)
     }
 
+    func testEstimatesAreTheNumbersTheRecommendationUsed() throws {
+        let now = Date(timeIntervalSince1970: 50_000)
+        let input = FocusContext(minutes: 60, energy: 2, difficulty: 2, hour: 15)
+        let history = try mixedHistory(input, now: now)
+        XCTAssertTrue(AdaptiveFocus.estimates(input, history: Array(history.prefix(9)), now: now).isEmpty, "Starter rule: no model numbers")
+
+        let estimates = AdaptiveFocus.estimates(input, history: history, now: now)
+        let decision = try XCTUnwrap(AdaptiveFocus.recommend(input, history: history, now: now))
+        XCTAssertEqual(decision.policy, .linear)
+        XCTAssertEqual(estimates.map(\.minutes), input.actions)
+        let top = try XCTUnwrap(estimates.first { $0.score == estimates.map(\.score).max() })
+        XCTAssertEqual(top.minutes, decision.minutes)
+        XCTAssertEqual(top.uncertainty, decision.uncertainty)
+        XCTAssertEqual(top.contributions, decision.contributions)
+        XCTAssertEqual(top.contributions.reduce(0, +), top.expected, accuracy: 1e-9)
+        for estimate in estimates { XCTAssertEqual(estimate.score, estimate.expected + 0.65 * estimate.uncertainty, accuracy: 1e-12) }
+    }
+
+    func testCounterfactualsRerunTheModel() throws {
+        let now = Date(timeIntervalSince1970: 50_000)
+        let input = FocusContext(minutes: 60, energy: 2, difficulty: 2, hour: 15)
+        let history = try mixedHistory(input, now: now)
+        let base = try XCTUnwrap(AdaptiveFocus.recommend(input, history: history, now: now)).minutes
+        let results = AdaptiveFocus.counterfactuals(input, history: history, now: now)
+        XCTAssertEqual(results, AdaptiveFocus.counterfactuals(input, history: history, now: now), "Deterministic")
+        for result in results {
+            XCTAssertNotEqual(result.minutes, base)
+            var changed = input
+            switch result.change {
+            case .higherEnergy: changed.energy += 1
+            case .lowerEnergy: changed.energy -= 1
+            case .twoHoursLater: changed.hour = 17
+            }
+            XCTAssertEqual(AdaptiveFocus.recommend(changed, history: history, now: now)?.minutes, result.minutes)
+            XCTAssertTrue(result.sentence.contains("\(result.minutes) minutes"))
+        }
+        // Low energy under the starter rule suggests 15 minutes; higher energy moves it, so a change is reported.
+        let starter = AdaptiveFocus.counterfactuals(FocusContext(minutes: 60, energy: 1), history: [], now: now)
+        XCTAssertEqual(starter, [FocusCounterfactual(change: .higherEnergy, minutes: 25)])
+    }
+
     func testReflectionLexiconAbstains() {
         XCTAssertTrue(ReflectionTheme.classify("A gentle pause.").isEmpty)
         XCTAssertTrue(ReflectionTheme.classify("No notifications today.").isEmpty)
         XCTAssertEqual(Set(ReflectionTheme.classify("Noise and notifications made me feel rushed.").map(\.theme)),
                        [.environmental, .digital, .time])
+    }
+
+    /// Twelve learnable sessions at varied lengths and ratings, so the linear model has something to separate.
+    private func mixedHistory(_ context: FocusContext, now: Date) throws -> [FocusObservation] {
+        try (1...12).map { index in
+            let end = now.addingTimeInterval(-Double(index) * 3600)
+            let start = try XCTUnwrap(AdaptiveFocus.recommend(context, history: [], now: end))
+            let minutes = context.actions[index % context.actions.count]
+            let decision = FocusDecision(minutes: minutes, policy: .rules, vector: start.vector, uncertainty: nil, contributions: [],
+                                         evidence: 0, alternatives: [], reason: start.reason)
+            return FocusObservation(id: UUID(), end: end, decision: decision, actual: minutes, followed: true, hour: context.hour,
+                                    feedback: FocusFeedback(intention: minutes <= 25 ? 1 : 0.2), themes: [],
+                                    interruption: nil, interventionHelpful: nil)
+        }
     }
 
     private func observation(_ context: FocusContext, now: Date) throws -> FocusObservation {

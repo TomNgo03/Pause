@@ -1,21 +1,40 @@
 # Pause
 
-Pause investigates whether private, explainable recommendations can help students choose focus sessions that fit their goals, time and energy. The iOS app includes an adaptive timer, a study scheduler, optional reflection, a Focus Laboratory and privacy controls. Its existing routine and accessible guide flows remain available from Today.
+**Pause gives your attention back. It suggests, explains why, and never decides for you or sends your data away.**
 
-## Try the app
+Most phone apps compete for attention. Pause started from a personal problem: with asthma, forgetting an inhaler matters, but plain reminders were easy to dismiss and a phone full of notifications made remembering harder. So Pause asks instead of nagging, explains every suggestion, and leaves the decision with you.
 
-Open `Pause.xcodeproj` in Xcode, select the **Pause** scheme and an iOS simulator, then run. Pause opens on Today. Select **Plan a focus session** to begin, or set an optional nickname under **You → Settings**. The local workflow works without an account, API key or network connection.
+<p>
+  <img src="docs/screenshots/today-mission.png" width="230" alt="Today: the mission and the three pillars">
+  <img src="docs/screenshots/why-this-block.png" width="230" alt="Why this block? chart of expected fit and uncertainty for each length">
+  <img src="docs/screenshots/promises.png" width="230" alt="Pause's promises with a live count of zero web requests">
+</p>
 
-Open **Focus history** or **Smart Planner** directly from Today. When the personal lists are empty, they open with 30 clearly labeled example focus sessions and five example assignments. **Insights** also previews example routine activity until you have activity of your own. Example sessions and assignments stay separate from personal records. Use **Show my sessions** or **Show my assignments** to check your data.
+## One mission, three pillars
 
-- Start with an intention, select a duration and inspect **Why this recommendation?**
-- End a session and answer any feedback questions you choose.
-- Open **Focus Laboratory** and advance the clearly labeled simulation to see the cold-start transition.
-- Open **Smart Planner**, then compare schedules with the example workload or your own assignments.
+| Pillar | What you can do | What makes it different |
+| --- | --- | --- |
+| **Prepare** | Gentle check-ins for routines (like an inhaler check) and step-by-step guides that fade as you learn | Every reminder offers *now*, *a better moment* or *not needed today*. "Later" is a plan, not a failure. |
+| **Focus** | A focus block sized for your time, energy and task, plus a Smart Planner for assignments | An on-device learning model (LinUCB) explains itself: a chart of how well each length should fit, the top reasons in plain words, and what would change the suggestion. |
+| **Reflect** | "What helped this week" and focus history | Counts of what came up, never a score. "Patterns Pause noticed. You decide what they mean." |
 
-iPhone simulator captures: [recommendation explanation](docs/screenshots/recommendation-explanation.png) and [validated study plan](docs/screenshots/validated-study-plan.png).
+## Ethics you can check in the app
 
-The deployment target is iOS 17. Use Xcode 26 for the checked-in app and optional on-device Coach features. Run `xcodegen generate` when changing `project.yml`. Screen Time shielding requires the separately configured entitlement described in [Screen Time setup](docs/SCREEN_TIME_SETUP.md).
+Open **Today → See our promises** during a demo:
+
+- **Live privacy check.** Pause counts every web request it makes. The default build shows **0**, and a test fails if launch makes any request.
+- **What Pause stores.** Every kind of stored data, where it lives and how long it is kept.
+- **What Pause will never do.** No account, cloud, ads or tracking. No streaks or guilt. No diagnosis. Your choice always wins.
+- **Honest explanations.** Every number on "Why this block?" is computed by the same model that made the suggestion, and the "what would change this" line comes from re-running that model, not from generated text.
+- **Honest evidence.** The benchmark below uses **synthetic** student profiles. There are no human-participant results yet, and research enrollment is off in this build.
+
+## Try it
+
+Open `Pause.xcodeproj` in Xcode 26, choose the **Pause** scheme and an iPhone simulator, and run. No account, API key or network connection is needed. The 4-minute live demo path is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
+Focus history and Smart Planner open with clearly labeled example data until you have your own. The focus coach uses a simple starter rule until you have 10 sessions with a reflection; after that it learns from you.
+
+The deployment target is iOS 17. Run `xcodegen generate` after changing `project.yml`. Screen Time shielding needs a separate entitlement ([Screen Time setup](docs/SCREEN_TIME_SETUP.md)). Accounts and social features are parked behind the `PAUSE_SOCIAL` build flag and are not in the default app.
 
 ## How it works
 

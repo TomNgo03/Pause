@@ -47,3 +47,20 @@ final class NetworkGuardTests: XCTestCase {
         #endif
     }
 }
+
+final class NetworkAuditTests: XCTestCase {
+    func testAuditCountsWebRequestsWithoutHandlingThem() throws {
+        let before = NetworkAudit.requestCount
+        let request = URLRequest(url: try XCTUnwrap(URL(string: "https://example.com/")))
+        XCTAssertFalse(NetworkAudit.canInit(with: request), "The audit must never intercept traffic")
+        XCTAssertEqual(NetworkAudit.requestCount, before + 1)
+        XCTAssertFalse(NetworkAudit.canInit(with: URLRequest(url: URL(fileURLWithPath: "/tmp/x"))))
+        XCTAssertEqual(NetworkAudit.requestCount, before + 1, "Local file reads are not web requests")
+    }
+
+    func testInventoryCoversEveryStore() {
+        let ids = Set(DataInventory.items.map(\.id))
+        XCTAssertEqual(ids.count, DataInventory.items.count)
+        XCTAssertTrue(ids.isSuperset(of: ["focusJournal", "sessions", "routines", "preferences", "activeSession", "researchExport"]))
+    }
+}

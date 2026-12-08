@@ -110,9 +110,76 @@ public enum BehavioralFeatureEngine {
     }
 }
 
+/// The linear model's view of one eligible duration. Shown on the explanation sheet, so it must come from the same
+/// computation that `AdaptiveFocus.recommend` uses for LinUCB.
+public struct FocusEstimate: Equatable, Sendable {
+    public let minutes: Int
+    /// Expected feedback on the 0–1 reward scale.
+    public let expected: Double
+    /// Uncertainty on the model's own scale (the LinUCB confidence width).
+    public let uncertainty: Double
+    /// `expected + exploration × uncertainty`: the score LinUCB ranks by.
+    public let score: Double
+    /// Per-feature contributions to `expected`, aligned with `BehavioralFeatureEngine.labels`.
+    public let contributions: [Double]
+}
+
+/// "If X were different, Pause would suggest Y minutes", found by re-running `recommend` on a changed context.
+public struct FocusCounterfactual: Equatable, Sendable {
+    public enum Change: String, Sendable { case higherEnergy, lowerEnergy, twoHoursLater }
+    public let change: Change
+    public let minutes: Int
+
+    public init(change: Change, minutes: Int) { self.change = change; self.minutes = minutes }
+
+    public var sentence: String {
+        switch change {
+        case .higherEnergy: "If your energy were higher, Pause would suggest \(minutes) minutes."
+        case .lowerEnergy: "If your energy were lower, Pause would suggest \(minutes) minutes."
+        case .twoHoursLater: "Two hours from now, Pause would suggest \(minutes) minutes."
+        }
+    }
+}
+
 public enum AdaptiveFocus {
     public static let historyLimit = 120
     public static let coldStart = 10
+
+    /// LinUCB estimates for every eligible duration, or `[]` while the starter rule is still in charge
+    /// (fewer than `minimumEvidence` learnable observations).
+    public static func estimates(_ context: FocusContext, history: [FocusObservation], now: Date = .now,
+                                 exploration: Double = 0.65, minimumEvidence: Int = coldStart,
+                                 discount: Double = 0.98) -> [FocusEstimate] {
+        let past = history.filter { $0.end < now && $0.learningEnabled != false }.sorted { $0.end < $1.end }.suffix(historyLimit)
+        let observed = past.filter(\.canLearn)
+        guard observed.count >= minimumEvidence, !context.actions.isEmpty else { return [] }
+        let x = BehavioralFeatureEngine.vector(context, history: Array(past), before: now)
+        return linearEstimates(context.actions, x: x, observed: Array(observed), exploration: exploration, discount: discount)
+    }
+
+    /// Re-runs `recommend` with one input changed and keeps the changes that would alter the suggestion.
+    public static func counterfactuals(_ context: FocusContext, history: [FocusObservation], policy: FocusPolicy = .linear,
+                                       now: Date = .now) -> [FocusCounterfactual] {
+        guard let base = recommend(context, history: history, policy: policy, now: now) else { return [] }
+        var variants: [(FocusCounterfactual.Change, FocusContext)] = []
+        if context.energy < 3 { var c = context; c.energy += 1; variants.append((.higherEnergy, c)) }
+        if context.energy > 1 { var c = context; c.energy -= 1; variants.append((.lowerEnergy, c)) }
+        var later = context; later.hour = (context.hour + 2) % 24; variants.append((.twoHoursLater, later))
+        return variants.compactMap { change, changed in
+            guard let other = recommend(changed, history: history, policy: policy, now: now), other.minutes != base.minutes else { return nil }
+            return FocusCounterfactual(change: change, minutes: other.minutes)
+        }
+    }
+
+    private static func linearEstimates(_ eligible: [Int], x: [Double], observed: [FocusObservation],
+                                        exploration: Double, discount: Double) -> [FocusEstimate] {
+        eligible.map { duration in
+            let arm = observed.filter { $0.decision.minutes == duration }
+            let (expected, width, parts) = linear(x, observations: arm.map { ($0.decision.vector, $0.feedback.reward ?? 0) }, discount: discount)
+            return FocusEstimate(minutes: duration, expected: expected, uncertainty: width,
+                                 score: expected + exploration * width, contributions: parts)
+        }
+    }
 
     public static func recommend(_ context: FocusContext, history: [FocusObservation], policy: FocusPolicy = .linear,
                           now: Date = .now, explorationSample: Double = 1, exploration: Double = 0.65,
@@ -136,33 +203,34 @@ public enum AdaptiveFocus {
         var reason = policy == .fixed ? "Closest available duration to 25 minutes." :
             "Uses your available time, energy and task difficulty." +
             (median == nil ? "" : " Also considers your typical successful duration.")
-        if policy == .linear || policy == .epsilon || policy == .ucb {
+        if policy == .linear {
+            // Strictly greater keeps the first duration on ties, as before.
+            var highest = -Double.infinity
+            for estimate in linearEstimates(eligible, x: x, observed: observed, exploration: exploration, discount: discount)
+            where estimate.score > highest {
+                highest = estimate.score
+                best = estimate.minutes
+                uncertainty = estimate.uncertainty
+                contributions = estimate.contributions
+            }
+            evidence = observed.filter { $0.decision.minutes == best }.count
+            reason = "Balances estimated feedback with uncertainty in this context. The uncertainty score is on the model’s scale."
+        } else if policy == .epsilon || policy == .ucb {
             var highest = -Double.infinity
             for duration in eligible {
                 let arm = observed.filter { $0.decision.minutes == duration }
-                let estimate: (Double, Double, [Double])
-                if policy == .linear {
-                    estimate = linear(x, observations: arm.map { ($0.decision.vector, $0.feedback.reward ?? 0) }, discount: discount)
-                } else {
-                    let mean = arm.compactMap { $0.feedback.reward }.reduce(0, +) / Double(max(1, arm.count))
-                    let bonus = policy == .ucb ? sqrt(2 * log(Double(observed.count + 2)) / Double(max(1, arm.count))) : 0
-                    estimate = (mean, bonus, [])
-                }
-                let score = estimate.0 + (policy == .linear ? exploration : 1) * estimate.1
-                if score > highest {
-                    highest = score
+                let mean = arm.compactMap { $0.feedback.reward }.reduce(0, +) / Double(max(1, arm.count))
+                let bonus = policy == .ucb ? sqrt(2 * log(Double(observed.count + 2)) / Double(max(1, arm.count))) : 0
+                if mean + bonus > highest {
+                    highest = mean + bonus
                     best = duration
-                    uncertainty = policy == .linear ? estimate.1 : nil
-                    contributions = estimate.2
                 }
             }
             if policy == .epsilon && (0..<0.1).contains(explorationSample) {
                 best = eligible[min(eligible.count - 1, Int(explorationSample * 10 * Double(eligible.count)))]
             }
             evidence = observed.filter { $0.decision.minutes == best }.count
-            reason = policy == .linear
-                ? "Balances estimated feedback with uncertainty in this context. The uncertainty score is on the model’s scale."
-                : "Uses previous feedback for this duration and an exploration policy."
+            reason = "Uses previous feedback for this duration and an exploration policy."
         }
         return FocusDecision(minutes: best, policy: policy, vector: x, uncertainty: uncertainty,
                              contributions: contributions, evidence: evidence, alternatives: eligible.filter { $0 != best }, reason: reason)

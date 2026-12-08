@@ -7,7 +7,7 @@ Is Pause understandable, acceptable, technically reliable, and promising enough 
 ## Participants and duration
 
 - 8–12 voluntary high-school participants
-- 5–7 days of use after a brief onboarding
+- 5–7 days of use after a brief in-person introduction
 - Guardian and school approval where required
 
 ## Measures

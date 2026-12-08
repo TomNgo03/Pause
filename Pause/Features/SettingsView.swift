@@ -16,7 +16,7 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings.nickname")
                 Text("Used in your greeting and profile on this device.").font(.footnote)
             }
-            Section("Demo studio") {
+            if ProcessInfo.processInfo.arguments.contains("-ui-demo") { Section("Demo studio") {
                 if model.care.isPresentationMode {
                     Button("Refresh illustrative journey") { model.care.loadPresentationDemo() }
                     Button("Restore personal starter data", role: .destructive) { model.care.reset() }
@@ -25,13 +25,14 @@ struct SettingsView: View {
                 }
                 Button("Play self-running product story") { model.route = .demoStory }
                 Text("Illustrative information stays local and never represents real users or clinical outcomes.").font(.footnote).foregroundStyle(PauseTheme.muted)
-            }
+            } }
             Section("Reminders") {
                 Button("Enable gentle notifications") { Task { _ = await model.notifications.requestAuthorization() } }
                 Text("Notifications use supportive language and always leave the decision with you.").font(.footnote).foregroundStyle(PauseTheme.muted)
             }
             Section("Privacy") {
-                Button("Focus privacy and research") { model.route = .focusPrivacy }
+                Button("Pause's promises and live privacy check") { model.openStudyPage(.promises, from: .settings) }
+                Button("Focus privacy and research") { model.openStudyPage(.focusPrivacy, from: .settings) }
                 Text("Your name, routines, checks, and personal guides stay on this device. Pause does not collect contacts, location, diagnoses, or medical records.")
                 Label("Pause is a memory aid, not medical advice.", systemImage: "checkmark.shield")
             }

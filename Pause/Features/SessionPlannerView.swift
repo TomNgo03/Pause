@@ -141,7 +141,7 @@ struct SessionPlannerView: View {
 
     private var taskTrimmed: String { task.trimmingCharacters(in: .whitespacesAndNewlines) }
     private func next() { taskFieldFocused = false; withAnimation(.easeInOut(duration: 0.25)) { step = min(2, step + 1) } }
-    private func goBack() { if step == 0 { model.route = .home } else { withAnimation(.easeInOut(duration: 0.25)) { step -= 1 }; if step == 0 { taskFieldFocused = true } } }
+    private func goBack() { if step == 0 { model.route = .adaptiveFocus } else { withAnimation(.easeInOut(duration: 0.25)) { step -= 1 }; if step == 0 { taskFieldFocused = true } } }
     private func begin() {
         let now = Date.now
         let draft = SessionDraft(intention: .learning, plannedStart: now, plannedEnd: now.addingTimeInterval(Double(duration * 60)), task: taskTrimmed, energy: .steady, expectedDistraction: .none)

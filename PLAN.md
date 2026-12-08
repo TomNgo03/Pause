@@ -8,6 +8,10 @@ Labels:
 - **Owner decision**: ask the owner the stated question before starting.
 - **Student-led**: the owner writes the core logic; Claude reviews, tests and wires it in.
 
+## Competition sprint (December 2026)
+
+This sprint comes before the suggested order for now. Pause is being shown in a live CS-competition demo, so the sprint unified the app under one mission with three pillars (Prepare, Focus, Reflect). It also added model-computed "why" explanations with counterfactuals, a promises screen with a live web-request count, and a "What helped this week" card. The demo path is in `docs/DEMO_SCRIPT.md`, and the choices are in `DECISIONS.md`. P0.4 and P0.6 resume after the competition.
+
 ## Suggested order
 
 | Step | Tasks | Why this order |
