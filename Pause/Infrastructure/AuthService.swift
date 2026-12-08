@@ -153,7 +153,8 @@ final class AuthService: ObservableObject {
     }
 
     func deleteRemoteAccount() async throws {
-        guard let configuration, let token = session?.accessToken else { clearSession(); return }
+        guard let configuration else { throw AuthError.notConfigured }
+        guard let token = session?.accessToken else { throw AuthError.sessionExpired }
         isLoading = true
         defer { isLoading = false }
         var request = URLRequest(url: configuration.url.appendingPathComponent("functions/v1/delete-account"))
