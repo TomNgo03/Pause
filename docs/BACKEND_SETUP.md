@@ -1,6 +1,8 @@
 # Pause Backend and Authentication Setup
 
-Pause uses Supabase project `zbfvjtxfvdlnjleozlid`. The app has no guest or demo mode: a valid account session is required before any feature appears.
+> **Parked (P0.1).** The default build does not include accounts, the social hub or Supabase. Everything below applies only to a build with the `PAUSE_SOCIAL` compilation condition: set `PAUSE_SOCIAL_FLAG: PAUSE_SOCIAL` in `project.yml` (then `xcodegen generate`), or pass `PAUSE_SOCIAL_FLAG=PAUSE_SOCIAL` to `xcodebuild`. The account and social screens are kept in source but have no route yet.
+
+In that build, Pause uses Supabase project `zbfvjtxfvdlnjleozlid`.
 
 ## Already implemented
 

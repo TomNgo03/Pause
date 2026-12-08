@@ -14,6 +14,7 @@
 		1A77BF8DFFA02A855DC76D5F /* StudyPlannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D59B443D68B786703D0AADFE /* StudyPlannerView.swift */; };
 		1CD4972E68E413CD0D2AB277 /* AuthFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBF1BBF77850EC2F8E923DC6 /* AuthFlowView.swift */; };
 		228607C788677F8777F2AB79 /* FocusStudyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0885B375E90B8A99269B4A /* FocusStudyStore.swift */; };
+		2AAE7E07767E314C40AA238C /* NetworkGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A138EABADFBE395790021A5 /* NetworkGuardTests.swift */; };
 		3449E238E90FC211506D95F5 /* summary.json in Resources */ = {isa = PBXBuildFile; fileRef = 2FF41698AF50285CE7A01301 /* summary.json */; };
 		3A18B6D2DB08092E84B0E5C8 /* ActiveSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0424365B8DA9E4AFA71CECD8 /* ActiveSessionView.swift */; };
 		40ABE198D34FE4CA244C0B04 /* AdaptiveStudyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74AF389582DED3E232C194E0 /* AdaptiveStudyTests.swift */; };
@@ -81,6 +82,7 @@
 		1AC238E41FD2283CDECE3A56 /* AdaptiveFocusUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveFocusUITests.swift; sourceTree = "<group>"; };
 		1C44C94BB01C8D5D2A1E4878 /* PauseTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PauseTheme.swift; sourceTree = "<group>"; };
 		290367FA68D60276C6D861B3 /* PauseUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PauseUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2A138EABADFBE395790021A5 /* NetworkGuardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkGuardTests.swift; sourceTree = "<group>"; };
 		2B4BD55515D30248837FD2D3 /* ProtectedAppsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtectedAppsView.swift; sourceTree = "<group>"; };
 		2FF41698AF50285CE7A01301 /* summary.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = summary.json; sourceTree = "<group>"; };
 		3D7F9466D3A8D6121A5F9CD4 /* DemoStoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoStoryView.swift; sourceTree = "<group>"; };
@@ -130,6 +132,7 @@
 			isa = PBXGroup;
 			children = (
 				74AF389582DED3E232C194E0 /* AdaptiveStudyTests.swift */,
+				2A138EABADFBE395790021A5 /* NetworkGuardTests.swift */,
 				A45376F7534D271B4896E34D /* SessionLogicTests.swift */,
 			);
 			path = PauseTests;
@@ -453,6 +456,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				40ABE198D34FE4CA244C0B04 /* AdaptiveStudyTests.swift in Sources */,
+				2AAE7E07767E314C40AA238C /* NetworkGuardTests.swift in Sources */,
 				FBDFD63C1146A1435A3C7C63 /* SessionLogicTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -492,8 +496,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				PAUSE_SOCIAL_FLAG = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.tungngo.pauseapp;
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(PAUSE_SOCIAL_FLAG)";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -572,8 +578,10 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
+				PAUSE_SOCIAL_FLAG = "";
 				PRODUCT_BUNDLE_IDENTIFIER = org.pauseproject.tests;
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(PAUSE_SOCIAL_FLAG)";
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Pause.app/Pause";
 			};
@@ -663,8 +671,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				PAUSE_SOCIAL_FLAG = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.tungngo.pauseapp;
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(PAUSE_SOCIAL_FLAG)";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -678,8 +688,10 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
+				PAUSE_SOCIAL_FLAG = "";
 				PRODUCT_BUNDLE_IDENTIFIER = org.pauseproject.tests;
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(PAUSE_SOCIAL_FLAG)";
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Pause.app/Pause";
 			};

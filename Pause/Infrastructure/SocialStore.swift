@@ -1,3 +1,5 @@
+// Parked outside the core (P0.1). Compiled only when PAUSE_SOCIAL is set; see project.yml.
+#if PAUSE_SOCIAL
 import Foundation
 
 @MainActor
@@ -76,3 +78,4 @@ final class SocialStore: ObservableObject {
     private static func code() -> String { String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(8)).uppercased() }
     private struct State: Codable { var profile: PauseProfile; var friends: [PauseFriend]; var circles: [AccountabilityCircle]; var rooms: [FocusRoom]; var challenges: [CooperativeChallenge]; var encouragements: [Encouragement] }
 }
+#endif

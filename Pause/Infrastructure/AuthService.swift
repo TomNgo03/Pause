@@ -1,3 +1,5 @@
+// Parked outside the core (P0.1). Compiled only when PAUSE_SOCIAL is set; see project.yml.
+#if PAUSE_SOCIAL
 import Foundation
 import Security
 import AuthenticationServices
@@ -338,3 +340,4 @@ enum SessionTokenStore {
         }
     }
 }
+#endif

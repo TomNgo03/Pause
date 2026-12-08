@@ -1,3 +1,5 @@
+// Parked outside the core (P0.1). Compiled only when PAUSE_SOCIAL is set; see project.yml.
+#if PAUSE_SOCIAL
 import SwiftUI
 
 struct SocialHubView: View {
@@ -165,3 +167,4 @@ private struct CreateRoomSheet: View {
     @State private var minutes = 25
     var body: some View { NavigationStack { Form { TextField("Focus topic", text: $title); Stepper("\(minutes) minutes", value: $minutes, in: 5...60, step: 5); Button("Create room") { store.createRoom(title: title, minutes: minutes); dismiss() }.disabled(title.trimmingCharacters(in: .whitespaces).isEmpty) } .navigationTitle("New focus room").toolbar { Button("Cancel") { dismiss() } } } }
 }
+#endif

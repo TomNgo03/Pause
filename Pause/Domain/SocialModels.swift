@@ -1,3 +1,5 @@
+// Parked outside the core (P0.1). Compiled only when PAUSE_SOCIAL is set; see project.yml.
+#if PAUSE_SOCIAL
 import Foundation
 
 struct PauseProfile: Codable, Identifiable, Equatable {
@@ -56,3 +58,4 @@ struct Encouragement: Codable, Identifiable, Equatable {
     var kind: Kind
     var createdAt: Date
 }
+#endif

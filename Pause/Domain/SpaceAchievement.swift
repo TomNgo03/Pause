@@ -1,3 +1,5 @@
+// Parked outside the core (P0.1). Compiled only when PAUSE_SOCIAL is set; see project.yml.
+#if PAUSE_SOCIAL
 import Foundation
 
 // Retained for the legacy focus-session demo screens that remain outside the
@@ -30,3 +32,4 @@ struct SpaceAchievement: Identifiable, Equatable {
         }
     }
 }
+#endif

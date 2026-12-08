@@ -17,18 +17,22 @@ final class AppModel: ObservableObject {
     let screenTime: ScreenTimeControlling
     let notifications = NotificationService()
     let care = CareStore()
-    let social = SocialStore()
     let planner = AIPlanningService()
-    let auth = AuthService()
     let focusStudy = FocusStudyStore()
+    #if PAUSE_SOCIAL
+    let social = SocialStore()
+    let auth = AuthService()
     private var socialObservation: AnyCancellable?
+    #endif
     private var careObservation: AnyCancellable?
 
     init(screenTime: ScreenTimeControlling = ScreenTimeServiceFactory.make()) {
         self.screenTime = screenTime
         self.activeSession = SessionRecoveryStore.load()
         self.sessionPausedAt = activeSession?.timerPausedAt
+        #if PAUSE_SOCIAL
         socialObservation = social.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+        #endif
         careObservation = care.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         if ProcessInfo.processInfo.arguments.contains("-ui-demo") {
             care.loadPresentationDemo()

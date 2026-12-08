@@ -23,6 +23,10 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tungngo.pauseapp
         INFOPLIST_FILE: Pause/Resources/Info.plist
+        # Social hub, accounts, Supabase and achievements are parked (P0.1).
+        # Set PAUSE_SOCIAL_FLAG to PAUSE_SOCIAL here, or pass PAUSE_SOCIAL_FLAG=PAUSE_SOCIAL to xcodebuild, to build them.
+        PAUSE_SOCIAL_FLAG: ""
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) $(PAUSE_SOCIAL_FLAG)
     dependencies: []
   PauseTests:
     type: bundle.unit-test
@@ -36,6 +40,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.pauseproject.tests
+        PAUSE_SOCIAL_FLAG: ""
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) $(PAUSE_SOCIAL_FLAG)
   PauseUITests:
     type: bundle.ui-testing
     platform: iOS

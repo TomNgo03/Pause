@@ -13,7 +13,9 @@ struct DashboardView: View {
         ZStack { PauseBackground(); ScrollView(showsIndicators: false) { LazyVStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 5) { Text("JOURNEY").font(.caption.bold()).tracking(1.5).foregroundStyle(PauseTheme.orange); Text("See where your\nattention has taken you.").font(.system(size: 36, weight: .bold, design: .serif)) }
             if model.preferences.demoDataEnabled { Label("Presentation mode · Demo data", systemImage: "sparkles").font(.caption.bold()).foregroundStyle(PauseTheme.orange) }
+            #if PAUSE_SOCIAL
             spaceMap
+            #endif
             insights
             weeklyChart
             reflection
@@ -21,6 +23,7 @@ struct DashboardView: View {
         }.padding(20).padding(.bottom, 30) } }.foregroundStyle(PauseTheme.ink).toolbar(.hidden, for: .navigationBar)
     }
 
+    #if PAUSE_SOCIAL
     private var spaceMap: some View {
         VStack(alignment: .leading, spacing: 14) { PauseSectionHeader(title: "Your solar path", subtitle: "Every meaningful minute adds distance.")
             ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 14) { ForEach(Array(PlanetJourney.milestones.enumerated()), id: \.offset) { index, planet in
@@ -29,6 +32,7 @@ struct DashboardView: View {
             } }.padding(.vertical, 5) }
         }
     }
+    #endif
 
     private var insights: some View { EditorialCard(color: PauseTheme.forest) { VStack(alignment: .leading, spacing: 18) { Text("THE SIGNALS THAT MATTER").font(.caption.bold()).tracking(1.3).foregroundStyle(PauseTheme.sage); HStack { MetricPill(value: "\(totalMinutes)m", label: "intentional time"); MetricPill(value: averageFocus, label: "average focus"); MetricPill(value: completionRate, label: "completed") }.foregroundStyle(.white); Divider().overlay(.white.opacity(0.2)); Text(insightText).font(.subheadline).foregroundStyle(.white.opacity(0.75)) } } }
 

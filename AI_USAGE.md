@@ -13,6 +13,7 @@ For each material AI-assisted change, record:
 | Date | Goal | Tool | Student decision/review | Result |
 |---|---|---|---|---|
 | YYYY-MM-DD | Example: session state machine | Tool name | Changed expiration logic to use absolute dates | Tests passed |
+| 2026-12-08 | P0.1 park social, accounts, Supabase and achievements behind `PAUSE_SOCIAL` | Claude Code (Claude Opus 5.5) |  | Flag added, network-guard tests added; see DECISIONS.md |
 
 Do not claim that the student independently wrote code that was primarily produced by a mentor or AI system.
 
