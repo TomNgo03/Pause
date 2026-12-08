@@ -11,13 +11,19 @@ struct StudyPage<Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Button { model.route = back } label: {
-                    Label("Back", systemImage: "chevron.left").frame(minHeight: 44)
-                }
                 Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                 content
             }
             .padding(22).frame(maxWidth: 700).frame(maxWidth: .infinity)
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Button { model.route = back } label: {
+                Label("Back", systemImage: "chevron.left").frame(minHeight: 44)
+            }
+            .frame(maxWidth: 656, alignment: .leading)
+            .padding(.horizontal, 22)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .background(alignment: .top) { PauseTheme.cream.ignoresSafeArea(edges: .top) }
         }
         .background(PauseBackground())
         .foregroundStyle(PauseTheme.ink)

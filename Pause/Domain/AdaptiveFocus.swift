@@ -110,7 +110,7 @@ enum AdaptiveFocus {
         var best = eligible.min { abs($0 - target) < abs($1 - target) } ?? eligible[0]
         var uncertainty: Double?
         var contributions: [Double] = []
-        var evidence = past.count
+        var evidence = policy == .rules && median != nil ? durations.count : 0
         var reason = policy == .fixed ? "Closest available duration to 25 minutes." :
             "Uses your available time, energy and task difficulty." +
             (median == nil ? "" : " Also considers your typical successful duration.")
